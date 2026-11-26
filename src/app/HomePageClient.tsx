@@ -177,12 +177,16 @@ export default function HomePageClient({ initialProducts, renderedAt, initialHas
         cache: 'no-store',
       })
 
-      const payload = await response.json()
-
       if (!response.ok) {
-        throw new Error(payload.error || 'Erreur lors du chargement des produits')
+        throw new Error(`Erreur serveur (${response.status})`)
       }
 
+      const contentType = response.headers.get('content-type')
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Réponse invalide du serveur')
+      }
+
+      const payload = await response.json()
       const rankedProducts = (payload.products || []) as Product[]
 
       setProducts(previousProducts => isInitial ? rankedProducts : [...previousProducts, ...rankedProducts])

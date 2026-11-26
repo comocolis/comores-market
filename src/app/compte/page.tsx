@@ -446,7 +446,7 @@ export default function ComptePage() {
 
         <div className="bg-white dark:bg-slate-800/90 p-6 rounded-3xl shadow-sm border border-gray-100/50 dark:border-slate-700/50 space-y-5">
             <div className="flex justify-between items-center border-b border-gray-100 dark:border-slate-700/50 pb-4">
-                <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-gray-500 dark:text-slate-400">Mon Showroom</h3>
+                <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-brand-700 dark:text-emerald-400">Mon Showroom</h3>
                 {!isEditingInfo && (
                   <UiButton variant="ghost" size="sm" onClick={() => setIsEditingInfo(true)} className="text-brand-700! dark:text-emerald-400! bg-brand/5! dark:bg-emerald-950/40! px-3! py-1.5!">Modifier</UiButton>
                 )}
@@ -462,7 +462,13 @@ export default function ComptePage() {
                 {isEditingInfo ? (
                   <UiTextarea label="Bio / Slogan" className="min-h-24!" placeholder="Présentez-vous..." value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
                 ) : (
-                  <ReadField label="Bio / Slogan"><span className="font-medium text-gray-600 dark:text-slate-300 italic">{profile?.description ? `"${profile.description}"` : "Aucune bio..."}</span></ReadField>
+                  <ReadField label="Bio / Slogan">
+                    <div className="p-3 bg-gray-50/80 dark:bg-slate-800/80 rounded-2xl border border-gray-100 dark:border-slate-700/60 max-h-48 overflow-y-auto scrollbar-hide">
+                      <p className="font-medium text-xs text-gray-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                        {profile?.description || "Aucune bio renseignée pour le moment."}
+                      </p>
+                    </div>
+                  </ReadField>
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
@@ -486,12 +492,24 @@ export default function ComptePage() {
                     {isEditingInfo ? (
                       <UiInput label="Lien Facebook" type="text" value={formData.facebook_url} onChange={e => setFormData({...formData, facebook_url: e.target.value})} />
                     ) : (
-                      <ReadField label="Lien Facebook"><span className="block truncate text-blue-700 dark:text-blue-400">{profile?.facebook_url || "Non lié"}</span></ReadField>
+                      <ReadField label="Lien Facebook">
+                        {profile?.facebook_url ? (
+                          <a href={profile.facebook_url.startsWith('http') ? profile.facebook_url : `https://${profile.facebook_url}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-xs font-bold border border-blue-100 dark:border-blue-900/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition active:scale-95">Facebook ↗</a>
+                        ) : (
+                          <span className="text-xs text-gray-400 dark:text-slate-500 italic">Non lié</span>
+                        )}
+                      </ReadField>
                     )}
                     {isEditingInfo ? (
                       <UiInput label="Lien Instagram" type="text" value={formData.instagram_url} onChange={e => setFormData({...formData, instagram_url: e.target.value})} />
                     ) : (
-                      <ReadField label="Lien Instagram"><span className="block truncate text-pink-700 dark:text-pink-400">{profile?.instagram_url || "Non lié"}</span></ReadField>
+                      <ReadField label="Lien Instagram">
+                        {profile?.instagram_url ? (
+                          <a href={profile.instagram_url.startsWith('http') ? profile.instagram_url : `https://${profile.instagram_url}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 text-xs font-bold border border-pink-100 dark:border-pink-900/50 hover:bg-pink-100 dark:hover:bg-pink-900/60 transition active:scale-95">Instagram ↗</a>
+                        ) : (
+                          <span className="text-xs text-gray-400 dark:text-slate-500 italic">Non lié</span>
+                        )}
+                      </ReadField>
                     )}
                   </div>
                 )}
@@ -514,7 +532,7 @@ export default function ComptePage() {
         </div>
 
         <div className="bg-white dark:bg-slate-800/90 p-6 rounded-3xl shadow-sm border border-gray-100/50 dark:border-slate-700/50 space-y-3">
-            <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-gray-500 dark:text-slate-400 flex items-center gap-1.5"><FileText size={14} /> Informations</h3>
+            <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-brand-700 dark:text-emerald-400 flex items-center gap-1.5"><FileText size={14} /> Informations</h3>
             
             <Link href="/faq" className="flex items-center justify-between p-3.5 bg-gray-50/60 dark:bg-slate-800/50 rounded-xl active:scale-98 transition hover:bg-gray-50 dark:hover:bg-slate-800">
                 <div className="flex items-center gap-2.5">
@@ -539,7 +557,7 @@ export default function ComptePage() {
 
         {!isGoogleUser && (
           <div className="bg-white dark:bg-slate-800/90 p-6 rounded-3xl shadow-sm border border-gray-100/50 dark:border-slate-700/50 space-y-4">
-              <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-gray-500 dark:text-slate-400 flex items-center gap-1.5"><Lock size={14} /> Sécurité</h3>
+              <h3 className="font-black text-[11px] uppercase tracking-[0.15em] text-brand-700 dark:text-emerald-400 flex items-center gap-1.5"><Lock size={14} /> Sécurité</h3>
               {isEditingPassword ? (
                   <form onSubmit={handleUpdatePassword} className="space-y-3">
                       <UiInput

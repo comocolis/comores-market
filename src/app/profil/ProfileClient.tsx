@@ -277,7 +277,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
         <div className="bg-white dark:bg-slate-800/90 -mt-24 rounded-[3rem] shadow-xl relative z-10 p-8 pt-0 flex flex-col items-center text-center border border-white/50 dark:border-slate-700/50">
           
           <div className="relative -mt-16 mb-4">
-            <div className={`w-32 h-32 rounded-[2.5rem] border-[6px] border-white dark:border-slate-800 shadow-2xl overflow-hidden relative ${isProActive ? 'bg-amber-50 dark:bg-amber-950/40' : 'bg-gray-100 dark:bg-slate-800'}`}>
+            <div className="w-32 h-32 rounded-[2.5rem] border-[6px] border-white dark:border-slate-800 shadow-2xl overflow-hidden relative bg-white dark:bg-slate-900">
                 {profile?.avatar_url ? (
                     <Image 
                         src={profile.avatar_url} 
@@ -364,8 +364,8 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
             </div>
             
             {profile?.description && (
-                <div className="bg-gray-50/50 dark:bg-slate-800/50 p-6 rounded-3xl mt-4">
-                    <p className="text-sm text-gray-700 dark:text-slate-300 leading-relaxed font-medium text-left whitespace-pre-wrap">
+                <div className="bg-gray-50/80 dark:bg-slate-800/80 p-5 rounded-3xl mt-4 border border-gray-100 dark:border-slate-700/60 max-h-56 overflow-y-auto scrollbar-hide text-left w-full">
+                    <p className="text-xs text-gray-700 dark:text-slate-200 leading-relaxed font-medium whitespace-pre-wrap">
                         {profile.description}
                     </p>
                 </div>
@@ -373,8 +373,8 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
           </div>
 
           <div className="flex w-full mt-10 gap-2 p-1.5 bg-gray-100/80 dark:bg-slate-900/80 rounded-3xl">
-              <button onClick={() => setActiveTab('listings')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-3xl transition-all duration-300 ${activeTab === 'listings' ? 'bg-white dark:bg-slate-800 text-brand dark:text-emerald-400 shadow-md' : 'text-gray-500 dark:text-slate-400'}`}>Showroom</button>
-              <button onClick={() => setActiveTab('reviews')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-3xl transition-all duration-300 ${activeTab === 'reviews' ? 'bg-white dark:bg-slate-800 text-brand dark:text-emerald-400 shadow-md' : 'text-gray-500 dark:text-slate-400'}`}>Avis clients</button>
+              <button onClick={() => setActiveTab('listings')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-3xl transition-all duration-300 ${activeTab === 'listings' ? 'bg-white dark:bg-slate-800 text-brand dark:text-emerald-400 shadow-md' : 'text-gray-500 dark:text-slate-400'}`}>Showroom ({products.length})</button>
+              <button onClick={() => setActiveTab('reviews')} className={`flex-1 py-4 text-xs font-black uppercase tracking-widest rounded-3xl transition-all duration-300 ${activeTab === 'reviews' ? 'bg-white dark:bg-slate-800 text-brand dark:text-emerald-400 shadow-md' : 'text-gray-500 dark:text-slate-400'}`}>Avis clients {reviews.length > 0 ? `(${reviews.length})` : ''}</button>
           </div>
         </div>
 
@@ -422,15 +422,15 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
 
                             {isOwner && (
                               isBoosted && boostedUntil ? (
-                                <div className="w-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 border border-amber-100 dark:border-amber-900/40">
-                                  <Clock size={12} /> {Math.ceil((new Date(boostedUntil).getTime() - new Date().getTime()) / (1000 * 3600))}h rest.
+                                <div className="w-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 border border-amber-100 dark:border-amber-900/40">
+                                  <Clock size={11} /> {Math.ceil((new Date(boostedUntil).getTime() - new Date().getTime()) / (1000 * 3600))}h rest.
                                 </div>
                               ) : (
                                 <Link 
                                   href={`/boost?id=${p.id}`}
-                                  className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-amber-400 to-amber-600 text-white py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-amber-500/20 active:scale-95 transition-all group"
+                                  className="w-full flex items-center justify-center gap-1.5 bg-amber-500/10 dark:bg-amber-950/40 hover:bg-amber-500 hover:text-white text-amber-600 dark:text-amber-400 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border border-amber-200 dark:border-amber-800/40 transition-all active:scale-95 group"
                                 >
-                                  <Zap size={14} fill="currentColor" className="group-hover:rotate-12 transition-transform" />
+                                  <Zap size={12} fill="currentColor" className="group-hover:rotate-12 transition-transform" />
                                   Booster 24h
                                 </Link>
                               )
