@@ -153,14 +153,14 @@ export default function EliteAssistant() {
                   </div>
 
                   {/* MESSAGES */}
-                  <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-hide bg-slate-50/50">
+                  <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4 scrollbar-hide bg-slate-50/50 dark:bg-slate-900/80">
                     {history.length === 0 && (
                       <div className="text-center py-8">
-                        <div className="bg-amber-100 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-600 shadow-inner border border-amber-200">
+                        <div className="bg-amber-100 dark:bg-amber-950/50 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-600 dark:text-amber-400 shadow-inner border border-amber-200 dark:border-amber-800/50">
                           <Bot size={28} />
                         </div>
-                        <p className="text-gray-900 font-black text-sm mb-1">Bonjour !</p>
-                        <p className="text-gray-500 text-xs font-medium px-4 leading-relaxed">
+                        <p className="text-gray-900 dark:text-slate-100 font-black text-sm mb-1">Bonjour !</p>
+                        <p className="text-gray-500 dark:text-slate-400 text-xs font-medium px-4 leading-relaxed">
                           Je suis l'IA de Comores Market. Je peux vous aider à trouver un produit ou estimer un prix.
                         </p>
                         {/* DEBUG : Pour voir si le contexte est bien détecté */}
@@ -176,10 +176,10 @@ export default function EliteAssistant() {
                       <div key={i} className={`flex ${chat.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                         <div className={`max-w-[85%] p-3.5 rounded-[1.2rem] text-sm shadow-sm leading-relaxed ${
                           chat.role === 'user' 
-                          ? 'bg-gray-900 text-white rounded-tr-none' 
-                          : 'bg-white text-gray-800 border border-gray-100 rounded-tl-none font-medium'
+                          ? 'bg-gray-900 dark:bg-amber-500 text-white dark:text-slate-950 rounded-tr-none font-bold'
+                          : 'bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 border border-gray-100 dark:border-slate-700 rounded-tl-none font-medium'
                         }`}>
-                          <div className="prose prose-sm prose-p:my-1 prose-strong:text-amber-600 prose-strong:font-black prose-ul:pl-4 prose-li:marker:text-amber-500">
+                          <div className="prose prose-sm dark:prose-invert prose-p:my-1 prose-strong:text-amber-600 dark:prose-strong:text-amber-400 prose-strong:font-black prose-ul:pl-4 prose-li:marker:text-amber-500">
                             <ReactMarkdown>
                               {chat.parts[0].text}
                             </ReactMarkdown>
@@ -190,23 +190,23 @@ export default function EliteAssistant() {
 
                     {loading && (
                       <div className="flex justify-start">
-                        <div className="bg-white p-3 rounded-[1.2rem] rounded-tl-none border border-gray-100 shadow-sm flex items-center gap-2">
+                        <div className="bg-white dark:bg-slate-800 p-3 rounded-[1.2rem] rounded-tl-none border border-gray-100 dark:border-slate-700 shadow-sm flex items-center gap-2">
                           <Loader2 size={14} className="animate-spin text-amber-500" />
-                          <span className="text-[10px] font-bold text-gray-500 animate-pulse">Réflexion...</span>
+                          <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400 animate-pulse">Réflexion...</span>
                         </div>
                       </div>
                     )}
                   </div>
 
                   {/* INPUT */}
-                  <form onSubmit={handleSend} className="p-3 bg-white border-t border-gray-50">
+                  <form onSubmit={handleSend} className="p-3 bg-white dark:bg-slate-800 border-t border-gray-50 dark:border-slate-700">
                     <div className="relative">
                       <input
                         type="text"
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Votre question..."
-                        className="w-full bg-gray-50 rounded-2xl py-3.5 pl-4 pr-12 text-xs font-bold shadow-inner focus:ring-2 focus:ring-amber-500/20 outline-none transition-all placeholder:text-gray-500 text-gray-900"
+                        className="w-full bg-gray-50 dark:bg-slate-900 rounded-2xl py-3.5 pl-4 pr-12 text-xs font-bold shadow-inner focus:ring-2 focus:ring-amber-500/20 outline-none transition-all placeholder:text-gray-500 dark:placeholder:text-slate-400 text-gray-900 dark:text-slate-100 border border-transparent dark:border-slate-700"
                       />
                       <button
                         type="submit"

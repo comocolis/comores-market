@@ -26,13 +26,13 @@ export function UiTextarea({ label, error, hint, id, wrapperClassName = '', clas
           id={areaId}
           aria-invalid={Boolean(error)}
           disabled={disabled}
-          className={`min-h-28 min-w-0 flex-1 resize-none bg-transparent py-3 text-base leading-relaxed text-gray-900 placeholder:text-gray-500 outline-none ${className}`.trim()}
+          className={`min-h-28 min-w-0 flex-1 resize-none bg-transparent py-3 text-base leading-relaxed text-gray-900 dark:text-slate-100 placeholder:text-gray-500 dark:placeholder:text-slate-500 outline-none ${className}`.trim()}
           {...props}
         />
       </div>
-      {hint && !error ? <span className="mt-1 block text-xs text-gray-500">{hint}</span> : null}
+      {hint && !error ? <span className="mt-1 block text-xs text-gray-500 dark:text-slate-400">{hint}</span> : null}
       {error ? (
-        <span role="alert" className="mt-1 block text-xs font-bold text-red-600">
+        <span role="alert" className="mt-1 block text-xs font-bold text-red-600 dark:text-red-400">
           {error}
         </span>
       ) : null}

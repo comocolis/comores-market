@@ -13,7 +13,7 @@ export interface UiSectionTitleProps {
  */
 export function UiSectionTitle({ eyebrow, title, action, tone = 'brand' }: UiSectionTitleProps) {
   const eyebrowColor =
-    tone === 'mustard' ? 'text-mustard-dark' : tone === 'neutral' ? 'text-gray-500' : 'text-brand';
+    tone === 'mustard' ? 'text-mustard-dark dark:text-amber-400' : tone === 'neutral' ? 'text-gray-500 dark:text-slate-400' : 'text-brand dark:text-emerald-400';
 
   return (
     <div className="mb-4 flex items-end justify-between gap-3 px-1">
@@ -23,7 +23,7 @@ export function UiSectionTitle({ eyebrow, title, action, tone = 'brand' }: UiSec
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="font-display text-xl font-black tracking-tight text-gray-900">{title}</h2>
+        <h2 className="font-display text-xl font-black tracking-tight text-gray-900 dark:text-slate-100">{title}</h2>
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

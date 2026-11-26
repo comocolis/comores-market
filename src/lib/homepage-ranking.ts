@@ -122,24 +122,26 @@ export async function getRankedHomepageProducts(filters: HomepageFilters = {}, v
     return query
   }
 
+  const selectFields = 'id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category'
+
   let boostedQuery = applyFilters(
     supabase
       .from('products_with_details')
-      .select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
+      .select(selectFields)
       .gte('boosted_until', new Date().toISOString())
   )
 
   let proQuery = applyFilters(
     supabase
       .from('products_with_details')
-      .select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
+      .select(selectFields)
       .eq('is_pro', true)
   ).order('created_at', { ascending: false }).limit(proPoolLimit)
 
   let recentQuery = applyFilters(
     supabase
       .from('products_with_details')
-      .select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
+      .select(selectFields)
   ).order('created_at', { ascending: false }).limit(recentPoolLimit)
 
   const [boostedRes, proRes, recentRes, snapshotRes] = await Promise.all([

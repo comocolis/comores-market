@@ -8,7 +8,8 @@ export async function middleware(request: NextRequest) {
   const forwardedProto = request.headers.get('x-forwarded-proto')
   const currentHost = request.headers.get('host') || request.nextUrl.host
   const protocol = forwardedProto || request.nextUrl.protocol.replace(':', '')
-  const isLocalHost = /localhost|127\.0\.0\.1/i.test(currentHost)
+  // Détection étendue des IP locales (localhost, 127.0.0.1, 192.168.x.x, etc.)
+  const isLocalHost = /localhost|127\.0\.0\.1|^192\.168\.|^10\.|^172\.(1[6-9]|2[0-9]|3[0-1])\./i.test(currentHost)
 
   if (
     process.env.NODE_ENV === 'production' &&
@@ -22,7 +23,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(canonicalUrl, 308)
   }
 
-  // Ancien format d'annonce `/annonce?id=<uuid>` -> `/annonce/<uuid>` (308 permanent, autres parametres comme utm_* conserves).
+  // Ancien format d'annonce `/annonce?id=<uuid>` -> `/annonce/<uuid>` (308 permanent).
   if (request.nextUrl.pathname === '/annonce') {
     const legacyId = request.nextUrl.searchParams.get('id')
     if (legacyId && /^[0-9a-fA-F-]{36}$/.test(legacyId)) {
@@ -36,7 +37,7 @@ export async function middleware(request: NextRequest) {
   const protectedRoutes = ['/compte', '/messages', '/publier', '/favoris', '/mes-annonces', '/admin']
   const isProtectedRoute = protectedRoutes.some((route) => request.nextUrl.pathname.startsWith(route))
 
-  // Visiteur sans cookie de session Supabase : inutile d'interroger l'API Auth (gain de latence).
+  // Visiteur sans cookie de session Supabase : redirection vers /auth pour les routes protégées
   const hasSessionCookie = request.cookies
     .getAll()
     .some((cookie) => cookie.name.startsWith('sb-') && cookie.name.includes('-auth-token'))

@@ -46,7 +46,7 @@ export default function AuthPage() {
     password: '',
     fullName: '',
     phoneBody: '',
-    island: 'Ngazidja',
+    island: '',
     city: ''
   })
   
@@ -115,6 +115,7 @@ export default function AuthPage() {
         const cleanBody = formData.phoneBody.replace(/\s/g, '').replace(/^0/, '')
         
         if (!cleanBody) throw new Error("Le numéro de téléphone est obligatoire.")
+        if (!formData.island) throw new Error("Veuillez sélectionner votre île.")
         if (!formData.city.trim()) throw new Error("La ville est obligatoire.")
         
         if (!selectedCountry.regex.test(cleanBody)) throw new Error(`Numéro invalide pour ${selectedCountry.label.split(' ')[1]}.`)
@@ -336,12 +337,13 @@ export default function AuthPage() {
                               wrapperClassName="w-auto! min-w-0 flex-1"
                               value={formData.island}
                               onChange={e => setFormData({...formData, island: e.target.value})}
+                              required
                             >
-                                <option>Ngazidja</option>
-                                <option>Ndzouani</option>
-                                <option>Mwali</option>
-                                <option>Maore</option>
-                                <option>La Réunion</option>
+                                <option value="" disabled>Sélectionnez votre île...</option>
+                                <option value="Ngazidja">Ngazidja</option>
+                                <option value="Ndzouani">Ndzouani</option>
+                                <option value="Mwali">Mwali</option>
+                                <option value="Maore">Maore</option>
                             </UiSelect>
                             <UiInput
                               id="auth-city"

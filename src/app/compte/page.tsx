@@ -469,7 +469,7 @@ export default function ComptePage() {
                     {isEditingInfo ? (
                       <UiSelect label="Île" value={formData.island} onChange={e => setFormData({...formData, island: e.target.value})}>
                           <option value="">Sélectionnez votre île</option>
-                          {['Ngazidja', 'Ndzouani', 'Mwali', 'Maore', 'La Réunion'].map(i => <option key={i}>{i}</option>)}
+                          {['Ngazidja', 'Ndzouani', 'Mwali', 'Maore'].map(i => <option key={i}>{i}</option>)}
                       </UiSelect>
                     ) : (
                       <ReadField label="Île">{profile?.island || "Non renseignée"}</ReadField>

@@ -111,6 +111,17 @@ main {
   color: #f8fafc;
 }
 
+/* Style universel pour les menus deroulants (<select> / <option>) en mode clair et sombre */
+select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.dark select option {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+}
+
 /* UX Native (Bloquer la selection) */
 *:not(input):not(textarea) {
   -webkit-user-select: none;

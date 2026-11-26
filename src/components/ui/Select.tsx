@@ -23,20 +23,20 @@ export function UiSelect({ label, error, id, startAdornment, wrapperClassName = 
         </label>
       ) : null}
       <div className={`${fieldShellClasses} relative ${fieldBorder(error, disabled)}`}>
-        {startAdornment ? <span className="flex shrink-0 items-center text-gray-500">{startAdornment}</span> : null}
+        {startAdornment ? <span className="flex shrink-0 items-center text-gray-500 dark:text-slate-400">{startAdornment}</span> : null}
         <select
           id={selectId}
           aria-invalid={Boolean(error)}
           disabled={disabled}
-          className={`min-w-0 flex-1 appearance-none bg-transparent py-3 pr-6 text-base font-medium text-gray-900 outline-none disabled:text-gray-500 ${className}`.trim()}
+          className={`min-w-0 flex-1 appearance-none bg-transparent py-3 pr-6 text-base font-medium text-gray-900 dark:text-slate-100 outline-none disabled:text-gray-500 dark:disabled:text-slate-500 [&>option]:bg-white [&>option]:text-gray-900 dark:[&>option]:bg-slate-800 dark:[&>option]:text-slate-100 ${className}`.trim()}
           {...props}
         >
           {children}
         </select>
-        <ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-3 text-gray-500" />
+        <ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-3 text-gray-500 dark:text-slate-400" />
       </div>
       {error ? (
-        <span role="alert" className="mt-1 block text-xs font-bold text-red-600">
+        <span role="alert" className="mt-1 block text-xs font-bold text-red-600 dark:text-red-400">
           {error}
         </span>
       ) : null}
