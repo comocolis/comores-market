@@ -203,14 +203,33 @@ export async function getRankedHomepageProducts(filters: HomepageFilters = {}, v
   const snapshot = normalizeSnapshot((snapshotRes.data as PersonalizationSnapshot | null) || null, filters.searchTerm)
   const now = Date.now()
 
+  // S'assurer qu'un filtre actif ordonne STRICTEMENT du plus récent au plus ancien (created_at DESC)
+  const isFilterActive = Boolean(
+    (filters.selectedCategory && Number(filters.selectedCategory) !== 0) ||
+    (filters.selectedSubCategory && filters.selectedSubCategory !== 'Tout') ||
+    (filters.selectedIsland && filters.selectedIsland !== 'Tout') ||
+    (filters.searchTerm?.trim()) ||
+    filters.priceMin ||
+    filters.priceMax
+  )
+
   const sortedProducts = validProducts
     .sort((a, b) => {
+      // 1. Les annonces boostées (VEDETTES) restent prioritaires
       const isBoostedA = a.boosted_until ? new Date(a.boosted_until).getTime() > now : false
       const isBoostedB = b.boosted_until ? new Date(b.boosted_until).getTime() > now : false
 
       if (isBoostedA && !isBoostedB) return -1
       if (!isBoostedA && isBoostedB) return 1
 
+      // 2. Si un filtre est actif, trier STRICTEMENT du plus récent au plus ancien (date décroissante)
+      if (isFilterActive) {
+        if (a.is_pro && !b.is_pro) return -1
+        if (!a.is_pro && b.is_pro) return 1
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      }
+
+      // 3. Sans filtre, trier selon le score de personnalisation puis la date
       const interestScoreA = computeInterestScore(a, snapshot, now)
       const interestScoreB = computeInterestScore(b, snapshot, now)
       if (interestScoreA !== interestScoreB) return interestScoreB - interestScoreA

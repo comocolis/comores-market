@@ -250,6 +250,14 @@ export default function ComptePage() {
         }
     })
 
+    // Synchronisation automatique du numéro WhatsApp sur toutes les annonces du vendeur
+    if (formData.phone_number?.trim()) {
+      await supabase
+        .from('products')
+        .update({ whatsapp_number: formData.phone_number.trim() })
+        .eq('user_id', user.id)
+    }
+
     toast.success("Profil sauvegardé avec succès !")
     setIsEditingInfo(false)
     setProfile({ ...profile, ...formData })
