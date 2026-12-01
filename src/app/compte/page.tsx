@@ -30,7 +30,7 @@ function ReadField({ label, children }: { label: string; children: React.ReactNo
   return (
     <div>
       <span className="mb-1 block text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
-      <p className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 px-4 py-3 text-sm font-semibold text-gray-800 dark:text-slate-200 wrap-break-word">{children}</p>
+      <div className="rounded-2xl bg-gray-50 dark:bg-slate-800/80 px-4 py-3 text-sm font-semibold text-gray-800 dark:text-slate-200 wrap-break-word">{children}</div>
     </div>
   )
 }
@@ -471,10 +471,8 @@ export default function ComptePage() {
                   <UiTextarea label="Bio / Slogan" className="min-h-24!" placeholder="Présentez-vous..." value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
                 ) : (
                   <ReadField label="Bio / Slogan">
-                    <div className="p-3 bg-gray-50/80 dark:bg-slate-800/80 rounded-2xl border border-gray-100 dark:border-slate-700/60 max-h-48 overflow-y-auto scrollbar-hide">
-                      <p className="font-medium text-xs text-gray-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
-                        {profile?.description || "Aucune bio renseignée pour le moment."}
-                      </p>
+                    <div className="max-h-48 overflow-y-auto scrollbar-hide text-xs font-medium text-gray-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                      {profile?.description || "Aucune bio renseignée pour le moment."}
                     </div>
                   </ReadField>
                 )}
