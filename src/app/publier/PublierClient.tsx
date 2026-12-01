@@ -2,7 +2,7 @@
 
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import Image from 'next/image' 
 import { 
   Camera, Loader2, Type, X, ChevronLeft, Lock, Crown,
@@ -37,16 +37,105 @@ const CATEGORIES_LIST = [
 ]
 
 const SUB_CATEGORIES: { [key: number]: string[] } = {
-  1: ['Voitures', 'Motos & Scooters', 'Pièces Détachées', 'Location Véhicules', 'Camions & Poids Lourds', 'Bateaux & Nautisme', 'Engins BTP', 'Vélos & Trottinettes'],
+  1: ['Voitures', 'Motos & Scooters', 'Pièces Détachées', 'Location Véhicules', 'Camions & Poids Lourds', 'Bateaux & Nautisme', 'Engins BTP & Utilitaire', 'Vélos & Trottinettes'],
   2: ['Vente Maison', 'Vente Terrain', 'Vente Appartement', 'Location Maison', 'Location Appartement', 'Bureaux & Commerces', 'Location Vacances', 'Terrains Agricoles', 'Colocation'],
   3: ['Vêtements Homme', 'Vêtements Femme', 'Enfant & Bébé', 'Chaussures', 'Montres & Bijoux', 'Sacs & Accessoires', 'Mariage & Tradition', 'Lingerie', 'Sportswear'],
   4: ['Téléphones', 'Batteries & Pièces', 'Tablettes', 'Ordinateurs', 'TV & Home Cinéma', 'Audio & Son', 'Appareils Photo', 'Accessoires Info', 'Consoles & Jeux', 'Objets Connectés'],
-  5: ['Meubles', 'Décoration', 'Électroménager', 'Bricolage', 'Jardin & Plantes', 'Linge de maison', 'Arts de la table', 'Animaux'],
-  6: ['Sports', 'Instruments de musique', 'Livres & Papeterie', 'Jeux & Jouets', 'Voyages & Billets', 'Chasse & Pêche', 'Collections'],
+  5: ['Meubles & Canapés', 'Électroménager', 'Décoration', 'Bricolage & Outils', 'Jardin & Plantes', 'Linge de maison', 'Arts de la table', 'Animaux'],
+  6: ['Sports & Fitness', 'Instruments de musique', 'Livres & Papeterie', 'Jeux & Jouets', 'Voyages & Billets', 'Chasse & Pêche', 'Collections & Art'],
   7: ['Fruits & Légumes', 'Plats cuisinés', 'Épicerie', 'Boissons', 'Produits frais', 'Épices & Vanille', 'Miel & Confitures', 'Pâtisserie'],
-  8: ['Cours & Formations', 'Réparations', 'Déménagement', 'Événements', 'Ménage & Aide', 'Transport & Logistique', 'Couture & Retouches', 'Santé & Bien-être'],
-  9: ['Parfums', 'Maquillage', 'Soins Visage & Corps', 'Coiffure', 'Matériel Pro', 'Onglerie', 'Hygiène'],
-  10: ['Offres d\'emploi', 'Demandes d\'emploi', 'Stages', 'Intérim', 'Freelance'],
+  8: ['Cours & Formations', 'Réparations & Dépannage', 'Déménagement & Transport', 'Événements & Mariage', 'Ménage & Aide', 'Transport & Logistique', 'Couture & Retouches', 'Santé & Bien-être'],
+  9: ['Parfums', 'Maquillage', 'Soins Visage & Corps', 'Coiffure & Cheveux', 'Matériel Pro Beauté', 'Onglerie', 'Hygiène & Bien-être'],
+  10: ['Offres d\'emploi', 'Demandes d\'emploi', 'Services Pro', 'Stages & Alternance', 'Freelance & Prestations'],
+}
+
+function detectCategoryAndSubCategory(title: string): { categoryId: string; subCategory: string; label: string } | null {
+  const t = title.toLowerCase().trim()
+  if (t.length < 3) return null
+
+  if (/\b(iphone|samsung|galaxy|redmi|xiaomi|huawei|oppo|realme|pixel|téléphone|phone|smartphone)\b/.test(t)) {
+    if (/\b(batterie|ecran|écran|vitre|chargeur|coque|cable|câble|pièce|pieces|chassis)\b/.test(t)) {
+      return { categoryId: '4', subCategory: 'Batteries & Pièces', label: 'Tech ➔ Batteries & Pièces' }
+    }
+    return { categoryId: '4', subCategory: 'Téléphones', label: 'Tech ➔ Téléphones' }
+  }
+
+  if (/\b(batterie|ecran|écran|afficheur|connecteur)\b/.test(t)) {
+    return { categoryId: '4', subCategory: 'Batteries & Pièces', label: 'Tech ➔ Batteries & Pièces' }
+  }
+
+  if (/\b(macbook|laptop|pc|ordinateur|dell|hp|lenovo|asus|acer|clavier|souris|ecran pc)\b/.test(t)) {
+    return { categoryId: '4', subCategory: 'Ordinateurs', label: 'Tech ➔ Ordinateurs' }
+  }
+
+  if (/\b(ipad|tablette|galaxy tab)\b/.test(t)) {
+    return { categoryId: '4', subCategory: 'Tablettes', label: 'Tech ➔ Tablettes' }
+  }
+
+  if (/\b(ps5|ps4|xbox|nintendo|switch|playstation|jeu|console)\b/.test(t)) {
+    return { categoryId: '4', subCategory: 'Consoles & Jeux', label: 'Tech ➔ Consoles & Jeux' }
+  }
+
+  if (/\b(tv|télévision|barre de son|baffle|enceinte|écouteurs|airpods|casque|ampli)\b/.test(t)) {
+    return { categoryId: '4', subCategory: 'Audio & Son', label: 'Tech ➔ Audio & Son' }
+  }
+
+  if (/\b(peugeot|renault|toyota|mercedes|bmw|audi|nissan|hyundai|kia|voiture|auto|véhicule)\b/.test(t)) {
+    return { categoryId: '1', subCategory: 'Voitures', label: 'Véhicules ➔ Voitures' }
+  }
+
+  if (/\b(moto|scooter|yamaha|honda|kawasaki|suzuki|vespa|tmax)\b/.test(t)) {
+    return { categoryId: '1', subCategory: 'Motos & Scooters', label: 'Véhicules ➔ Motos & Scooters' }
+  }
+
+  if (/\b(moteur|pneu|jante|pare-choc|amortisseur|embrayage|vidange)\b/.test(t)) {
+    return { categoryId: '1', subCategory: 'Pièces Détachées', label: 'Véhicules ➔ Pièces Détachées' }
+  }
+
+  if (/\b(terrain|parcelle)\b/.test(t)) {
+    return { categoryId: '2', subCategory: 'Vente Terrain', label: 'Immobilier ➔ Vente Terrain' }
+  }
+
+  if (/\b(maison|villa|duplex)\b/.test(t)) {
+    if (/\b(louer|location)\b/.test(t)) return { categoryId: '2', subCategory: 'Location Maison', label: 'Immobilier ➔ Location Maison' }
+    return { categoryId: '2', subCategory: 'Vente Maison', label: 'Immobilier ➔ Vente Maison' }
+  }
+
+  if (/\b(appartement|studio|chambre)\b/.test(t)) {
+    if (/\b(louer|location)\b/.test(t)) return { categoryId: '2', subCategory: 'Location Appartement', label: 'Immobilier ➔ Location Appartement' }
+    return { categoryId: '2', subCategory: 'Vente Appartement', label: 'Immobilier ➔ Vente Appartement' }
+  }
+
+  if (/\b(robe|chemise|pantalon|t-shirt|costume|veste|jean|manteau|boubou|kandoura)\b/.test(t)) {
+    if (/\b(homme|homme)\b/.test(t)) return { categoryId: '3', subCategory: 'Vêtements Homme', label: 'Mode ➔ Vêtements Homme' }
+    return { categoryId: '3', subCategory: 'Vêtements Femme', label: 'Mode ➔ Vêtements Femme' }
+  }
+
+  if (/\b(chaussures|baskets|nike|adidas|jordan|pumas|talons|sandales|claquettes)\b/.test(t)) {
+    return { categoryId: '3', subCategory: 'Chaussures', label: 'Mode ➔ Chaussures' }
+  }
+
+  if (/\b(montre|bijou|bague|collier|chaîne|bracelet|or|argent)\b/.test(t)) {
+    return { categoryId: '3', subCategory: 'Montres & Bijoux', label: 'Mode ➔ Montres & Bijoux' }
+  }
+
+  if (/\b(vanille|girofle|poivre|épice|epice)\b/.test(t)) {
+    return { categoryId: '7', subCategory: 'Épices & Vanille', label: 'Alimentation ➔ Épices & Vanille' }
+  }
+
+  if (/\b(miel|confiture)\b/.test(t)) {
+    return { categoryId: '7', subCategory: 'Miel & Confitures', label: 'Alimentation ➔ Miel & Confitures' }
+  }
+
+  if (/\b(canapé|lit|matelas|table|armoire|meuble|fauteuil)\b/.test(t)) {
+    return { categoryId: '5', subCategory: 'Meubles & Canapés', label: 'Maison ➔ Meubles & Canapés' }
+  }
+
+  if (/\b(frigo|réfrigérateur|congélateur|machine à laver|lave-linge|climatiseur|gazinière|four)\b/.test(t)) {
+    return { categoryId: '5', subCategory: 'Électroménager', label: 'Maison ➔ Électroménager' }
+  }
+
+  return null
 }
 
 const SPECIFIC_FIELDS: Record<string, any[]> = {
@@ -317,6 +406,7 @@ export default function PublierClient() {
 
   const currentSubCats = SUB_CATEGORIES[parseInt(formData.category_id)] || []
   const currentSpecFields = SPECIFIC_FIELDS[formData.sub_category] || []
+  const suggestedCat = useMemo(() => detectCategoryAndSubCategory(formData.title), [formData.title])
 
   useEffect(() => {
     const checkUser = async () => {
@@ -625,6 +715,25 @@ export default function PublierClient() {
                     value={formData.price}
                     onChange={e => setFormData({...formData, price: e.target.value})}
                 />
+
+                {suggestedCat && (formData.category_id !== suggestedCat.categoryId || formData.sub_category !== suggestedCat.subCategory) && (
+                    <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800/50 flex items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-300 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="flex items-center gap-1.5 font-bold">
+                            <Sparkles size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span>Suggestion IA : <strong className="text-emerald-700 dark:text-emerald-300">{suggestedCat.label}</strong></span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFormData(prev => ({ ...prev, category_id: suggestedCat.categoryId, sub_category: suggestedCat.subCategory }))
+                                toast.success(`Catégorie sélectionnée : ${suggestedCat.label}`)
+                            }}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-xl text-[10px] uppercase tracking-wider transition active:scale-95 shrink-0 shadow-sm"
+                        >
+                            Appliquer
+                        </button>
+                    </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                     <UiSelect
