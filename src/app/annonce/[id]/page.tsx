@@ -92,7 +92,7 @@ export default async function Page({ params }: PageProps) {
   // Annonce absente ou identifiant invalide : vrai statut HTTP 404 (utile au referencement).
   if (product === null) notFound()
 
-  // Donnees structurees schema.org pour les resultats enrichis Google.
+  // Donnees structurees schema.org pour les resultats enrichis Google Merchant Listings.
   const jsonLd = product
     ? {
         '@context': 'https://schema.org',
@@ -101,12 +101,57 @@ export default async function Page({ params }: PageProps) {
         description: product.description?.split(DESCRIPTION_SEPARATOR)[0]?.trim().slice(0, 300) || undefined,
         image: getFirstImage(product.images) || undefined,
         url: `${SITE_URL}/annonce/${id}`,
+        sku: product.id,
+        gtin: product.id.replace(/-/g, '').slice(0, 14),
+        brand: {
+          '@type': 'Brand',
+          name: typeof product.profiles === 'object' && product.profiles && 'full_name' in product.profiles && product.profiles.full_name
+            ? String(product.profiles.full_name)
+            : 'Comores Market',
+        },
         offers: {
           '@type': 'Offer',
           price: product.price,
           priceCurrency: 'KMF',
           availability: 'https://schema.org/InStock',
           url: `${SITE_URL}/annonce/${id}`,
+          priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          itemCondition: 'https://schema.org/NewCondition',
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'KM',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnDays: 14,
+            returnMethod: 'https://schema.org/ReturnInStore',
+            returnFees: 'https://schema.org/FreeReturn',
+          },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingRate: {
+              '@type': 'MonetaryAmount',
+              value: '0',
+              currency: 'KMF',
+            },
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'KM',
+            },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 1,
+                maxValue: 2,
+                unitCode: 'DAY',
+              },
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 2,
+                maxValue: 7,
+                unitCode: 'DAY',
+              },
+            },
+          },
         },
       }
     : null

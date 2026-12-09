@@ -173,25 +173,49 @@ export default function HomePageClient({ initialProducts, renderedAt, initialHas
       if (priceMax) searchParams.set('priceMax', priceMax)
       if (visitorId) searchParams.set('visitorId', visitorId)
 
-      const response = await fetch(`/api/home-products?${searchParams.toString()}`, {
-        cache: 'no-store',
-      })
+      let rankedProducts: Product[] = []
+      let serverHasMore = false
 
-      if (!response.ok) {
-        throw new Error(`Erreur serveur (${response.status})`)
+      try {
+        const response = await fetch(`/api/home-products?${searchParams.toString()}`, { cache: 'no-store' })
+        const contentType = response.headers.get('content-type')
+        if (response.ok && contentType && contentType.includes('application/json')) {
+          const payload = await response.json()
+          rankedProducts = (payload.products || []) as Product[]
+          serverHasMore = Boolean(payload.hasMore)
+        } else {
+          // Secours automatique si l'API renvoie 404 ou non-200
+          const offset = nextPage * ITEMS_PER_PAGE
+          let q = supabase.from('products_with_details').select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
+          if (selectedCategory !== 0) q = q.eq('category_id', selectedCategory)
+          if (selectedSubCategory && selectedSubCategory !== 'Tout') q = q.eq('sub_category', selectedSubCategory)
+          if (selectedIsland && selectedIsland !== 'Tout') q = q.eq('location_island', selectedIsland)
+          if (searchTerm.trim()) q = q.ilike('title', `%${searchTerm.trim()}%`)
+          if (priceMin) q = q.gte('price', parseInt(priceMin, 10))
+          if (priceMax) q = q.lte('price', parseInt(priceMax, 10))
+
+          const { data } = await q.order('created_at', { ascending: false }).range(offset, offset + ITEMS_PER_PAGE - 1)
+          rankedProducts = (data || []) as Product[]
+          serverHasMore = rankedProducts.length === ITEMS_PER_PAGE
+        }
+      } catch {
+        const offset = nextPage * ITEMS_PER_PAGE
+        let q = supabase.from('products_with_details').select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
+        if (selectedCategory !== 0) q = q.eq('category_id', selectedCategory)
+        if (selectedSubCategory && selectedSubCategory !== 'Tout') q = q.eq('sub_category', selectedSubCategory)
+        if (selectedIsland && selectedIsland !== 'Tout') q = q.eq('location_island', selectedIsland)
+        if (searchTerm.trim()) q = q.ilike('title', `%${searchTerm.trim()}%`)
+        if (priceMin) q = q.gte('price', parseInt(priceMin, 10))
+        if (priceMax) q = q.lte('price', parseInt(priceMax, 10))
+
+        const { data } = await q.order('created_at', { ascending: false }).range(offset, offset + ITEMS_PER_PAGE - 1)
+        rankedProducts = (data || []) as Product[]
+        serverHasMore = rankedProducts.length === ITEMS_PER_PAGE
       }
-
-      const contentType = response.headers.get('content-type')
-      if (!contentType || !contentType.includes('application/json')) {
-        throw new Error('Réponse invalide du serveur')
-      }
-
-      const payload = await response.json()
-      const rankedProducts = (payload.products || []) as Product[]
 
       setProducts(previousProducts => isInitial ? rankedProducts : [...previousProducts, ...rankedProducts])
       setPage(nextPage)
-      setHasMore(Boolean(payload.hasMore))
+      setHasMore(serverHasMore)
 
       if (searchTerm.trim().length > 1) {
         trackSearchHistory({
