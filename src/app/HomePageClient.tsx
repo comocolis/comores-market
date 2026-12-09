@@ -185,7 +185,7 @@ export default function HomePageClient({ initialProducts, renderedAt, initialHas
           serverHasMore = Boolean(payload.hasMore)
         } else {
           // Secours automatique si l'API renvoie 404 ou non-200
-          const supabase = getSupabase()
+          const supabase = await getSupabase()
           const offset = nextPage * ITEMS_PER_PAGE
           let q = supabase.from('products_with_details').select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
           if (selectedCategory !== 0) q = q.eq('category_id', selectedCategory)
@@ -200,7 +200,7 @@ export default function HomePageClient({ initialProducts, renderedAt, initialHas
           serverHasMore = rankedProducts.length === ITEMS_PER_PAGE
         }
       } catch {
-        const supabase = getSupabase()
+        const supabase = await getSupabase()
         const offset = nextPage * ITEMS_PER_PAGE
         let q = supabase.from('products_with_details').select('id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category')
         if (selectedCategory !== 0) q = q.eq('category_id', selectedCategory)
