@@ -92,19 +92,16 @@ export default async function Page({ params }: PageProps) {
   // Annonce absente ou identifiant invalide : vrai statut HTTP 404 (utile au referencement).
   if (product === null) notFound()
 
-  // Garantit qu'une description non-vide existe toujours pour Schema.org Google Merchant.
-  const productDescription = (
-    product.description?.split(DESCRIPTION_SEPARATOR)[0]?.trim() ||
-    `Achetez ${product.title} sur Comores Market. Retrouvez les meilleures offres de téléphonie, véhicules, mode et multimédia aux Comores.`
-  ).slice(0, 500)
-
   // Donnees structurees schema.org pour les resultats enrichis Google Merchant Listings.
   const jsonLd = product
     ? {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: product.title,
-        description: productDescription,
+        description: (
+          product.description?.split(DESCRIPTION_SEPARATOR)[0]?.trim() ||
+          `Achetez ${product.title} sur Comores Market. Retrouvez les meilleures offres de téléphonie, véhicules, mode et multimédia aux Comores.`
+        ).slice(0, 500),
         image: getFirstImage(product.images) || undefined,
         url: `${SITE_URL}/annonce/${id}`,
         sku: product.id,
