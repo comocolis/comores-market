@@ -57,18 +57,21 @@ interface FieldConfig {
 
 const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
     'Voitures': [
+        { key: 'brand', label: 'Marque', icon: Type, type: 'text', placeholder: 'Toyota, Peugeot, Renault, Mercedes...' },
+        { key: 'model', label: 'Modèle', icon: Layers, type: 'text', placeholder: 'Yaris, 208, Clio, Classe C...' },
         { key: 'year', label: 'Année', icon: Calendar, type: 'number', placeholder: 'Ex: 2018' },
-        { key: 'mileage', label: 'Kilométrage', icon: Gauge, type: 'number', placeholder: 'Ex: 85000' },
-        { key: 'fuel', label: 'Carburant', icon: Fuel, type: 'select', options: ['Essence', 'Diesel', 'Hybride', 'Électrique'] },
-        { key: 'transmission', label: 'Boîte', icon: Layers, type: 'select', options: ['Manuelle', 'Automatique'] }
+        { key: 'mileage', label: 'Kilométrage (km)', icon: Gauge, type: 'number', placeholder: 'Ex: 85000' },
+        { key: 'fuel', label: 'Carburant', icon: Fuel, type: 'select', options: ['Diesel', 'Essence', 'Hybride', 'Électrique'] },
+        { key: 'transmission', label: 'Boîte de vitesse', icon: Layers, type: 'select', options: ['Manuelle', 'Automatique'] }
     ],
     'Motos & Scooters': [
+        { key: 'brand', label: 'Marque', icon: Type, type: 'text', placeholder: 'Yamaha, Honda, Suzuki, Kawasaki, Vespa...' },
+        { key: 'cc', label: 'Cylindrée (cc)', icon: Zap, type: 'select', options: ['50 cc', '125 cc', '250 cc', '300 cc', '500 cc (TMAX)', '600 cc+', '1000 cc+'] },
         { key: 'year', label: 'Année', icon: Calendar, type: 'number', placeholder: '2020' },
-        { key: 'mileage', label: 'Kilométrage', icon: Gauge, type: 'number', placeholder: '15000' },
-        { key: 'cc', label: 'Cylindrée (cc)', icon: Zap, type: 'number', placeholder: '125' }
+        { key: 'mileage', label: 'Kilométrage (km)', icon: Gauge, type: 'number', placeholder: '15000' }
     ],
     'Camions & Poids Lourds': [
-        { key: 'tonnage', label: 'Tonnage', icon: Truck, type: 'number', placeholder: 'Ex: 3.5' },
+        { key: 'tonnage', label: 'Tonnage (t)', icon: Truck, type: 'number', placeholder: 'Ex: 3.5' },
         { key: 'year', label: 'Année', icon: Calendar, type: 'number', placeholder: '2015' },
         { key: 'fuel', label: 'Carburant', icon: Fuel, type: 'select', options: ['Diesel', 'Essence'] }
     ],
@@ -76,8 +79,18 @@ const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
         { key: 'type', label: 'Type', icon: Anchor, type: 'select', options: ['Vedette', 'Barque', 'Boutre', 'Moteur Hors-bord', 'Jet-ski'] },
         { key: 'length', label: 'Longueur (m)', icon: Ruler, type: 'number', placeholder: 'Ex: 7' }
     ],
-    'Engins BTP': [
-        { key: 'type', label: 'Type', icon: Truck, type: 'text', placeholder: 'Tractopelle, Grue...' },
+    'Engins BTP & Utilitaire': [
+        { key: 'type', label: 'Type d\'engin', icon: Truck, type: 'text', placeholder: 'Tractopelle, Grue, Camionnette...' },
+        { key: 'hours', label: 'Heures / Km', icon: Clock, type: 'number', placeholder: 'Ex: 5000' }
+    ],
+    'Pièces Détachées': [
+        { key: 'part_category', label: 'Famille de pièce', icon: Layers, type: 'select', options: ['Freinage', 'Filtration & Vidange', 'Suspension & Amortisseurs', 'Embrayage & Transmission', 'Distribution & Moteur', 'Allumage & Démarrage', 'Électricité & Électronique', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Autre'] },
+        { key: 'brand', label: 'Marque pièce', icon: Type, type: 'text', placeholder: 'Brembo, Bosch, Valeo, SKF, LuK...' },
+        { key: 'ref_fab', label: 'Réf. fabricant', icon: ShieldCheck, type: 'text', placeholder: 'Ex: P85020, MN7701-20, BG9061...' },
+        { key: 'oem_ref', label: 'Réf. OEM / Constructeur', icon: Lock, type: 'text', placeholder: 'Ex: 1339125, 34116771985...' },
+        { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf (D\'origine / OEM)', 'Neuf (Adaptatif / Compatible)', 'Reconditionné', 'Occasion certifiée'] },
+        { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Renault Clio...' }
+    ],
         { key: 'hours', label: 'Heures', icon: Clock, type: 'number', placeholder: 'Ex: 5000' }
     ],
     'Pièces Détachées': [
