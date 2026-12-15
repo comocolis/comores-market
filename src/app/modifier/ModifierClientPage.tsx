@@ -91,12 +91,6 @@ const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf (D\'origine / OEM)', 'Neuf (Adaptatif / Compatible)', 'Reconditionné', 'Occasion certifiée'] },
         { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Renault Clio...' }
     ],
-        { key: 'hours', label: 'Heures', icon: Clock, type: 'number', placeholder: 'Ex: 5000' }
-    ],
-    'Pièces Détachées': [
-        { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf', 'Occasion', 'Reconditionné'] },
-        { key: 'compatibility', label: 'Compatible avec', icon: Wrench, type: 'text', placeholder: 'Ex: Toyota Yaris 2010...' }
-    ],
 
     'Vente Maison': [
         { key: 'surface', label: 'Surface (m²)', icon: Maximize, type: 'number', placeholder: '120' },
