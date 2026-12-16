@@ -313,7 +313,8 @@ export default function ModifierPage() {
 
   const [formData, setFormData] = useState({
     title: '', price: '', description: '', category_id: '1', sub_category: '',
-    location_island: 'Ngazidja', location_city: '', whatsapp_number: ''
+    location_island: 'Ngazidja', location_city: '', whatsapp_number: '',
+    delivery_estimate: '5 à 7 jours'
   })
 
   const [customSubCat, setCustomSubCat] = useState('')
@@ -370,6 +371,9 @@ export default function ModifierPage() {
             customSubToSet = existingSub;
         }
 
+        const deliveryMatch = product.description?.match(/Délai de livraison\s*:\s*([^\n•]+)/i);
+        const deliveryEst = deliveryMatch ? deliveryMatch[1].trim() : '5 à 7 jours';
+
         setFormData({
             title: product.title,
             price: product.price.toString(),
@@ -378,7 +382,8 @@ export default function ModifierPage() {
             sub_category: subCategoryToSet,
             location_island: product.location_island,
             location_city: product.location_city,
-            whatsapp_number: product.whatsapp_number
+            whatsapp_number: product.whatsapp_number,
+            delivery_estimate: deliveryEst
         })
         setCustomSubCat(customSubToSet);
 
@@ -716,6 +721,18 @@ export default function ModifierPage() {
                         </div>
                     </div>
                 )}
+
+                <UiSelect
+                    label="Estimation de livraison"
+                    startAdornment={<Truck size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
+                    value={formData.delivery_estimate}
+                    onChange={e => setFormData({ ...formData, delivery_estimate: e.target.value })}
+                >
+                    <option value="3 à 5 jours">3 à 5 jours (Express / En stock)</option>
+                    <option value="5 à 7 jours">5 à 7 jours (Standard)</option>
+                    <option value="10 à 15 jours">10 à 15 jours (Sur commande / Import court)</option>
+                    <option value="45 à 50 jours">45 à 50 jours (Sur commande / Import maritime)</option>
+                </UiSelect>
             </div>
 
             {/* 4. LOCALISATION */}

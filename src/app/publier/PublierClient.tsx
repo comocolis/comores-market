@@ -395,7 +395,8 @@ export default function PublierClient() {
 
   const [formData, setFormData] = useState({
     title: '', price: '', description: '', category_id: '1', sub_category: '',
-    location_island: 'Ngazidja', location_city: '', whatsapp_number: ''
+    location_island: 'Ngazidja', location_city: '', whatsapp_number: '',
+    delivery_estimate: '5 à 7 jours'
   })
   
   const [customSubCat, setCustomSubCat] = useState('')
@@ -592,15 +593,17 @@ export default function PublierClient() {
       }
 
       let finalDescription = formData.description;
+      let specsText = "\n\n--- ✨ CARACTÉRISTIQUES ---\n";
+      specsText += `• Délai de livraison : ${formData.delivery_estimate || '5 à 7 jours'}\n`;
+
       if (Object.keys(specs).length > 0) {
-          let specsText = "\n\n--- ✨ CARACTÉRISTIQUES ---\n";
           currentSpecFields.forEach((field: any) => {
               if (specs[field.key]) {
                   specsText += `• ${field.label} : ${specs[field.key]}\n`;
               }
           });
-          finalDescription += specsText;
       }
+      finalDescription += specsText;
 
       const check = await moderateContent(formData.title, finalDescription, formData.price);
       if (!check.is_safe) {
@@ -810,6 +813,18 @@ export default function PublierClient() {
                         </div>
                     </div>
                 )}
+
+                <UiSelect
+                    label="Estimation de livraison"
+                    startAdornment={<Truck size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
+                    value={formData.delivery_estimate}
+                    onChange={e => setFormData({ ...formData, delivery_estimate: e.target.value })}
+                >
+                    <option value="3 à 5 jours">3 à 5 jours (Express / En stock)</option>
+                    <option value="5 à 7 jours">5 à 7 jours (Standard)</option>
+                    <option value="10 à 15 jours">10 à 15 jours (Sur commande / Import court)</option>
+                    <option value="45 à 50 jours">45 à 50 jours (Sur commande / Import maritime)</option>
+                </UiSelect>
             </div>
 
             {/* 4. LOCALISATION */}

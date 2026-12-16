@@ -31,9 +31,13 @@ export function parseProductImages(imagesData: any): string[] {
 
 /**
  * Get first image from product images
- * Returns undefined if no images available
+ * Returns default fallback SVG if no image is available
  */
-export function getFirstProductImage(imagesData: any): string | undefined {
+export function getFirstProductImage(imagesData: any): string {
   const images = parseProductImages(imagesData)
-  return images[0]
+  const img = images[0]
+  if (img && typeof img === 'string' && img.trim() && !img.includes('auto_part_perm_') && !img.includes('distri_20_part_')) {
+    return img
+  }
+  return '/placeholder-product.svg'
 }

@@ -10,7 +10,7 @@ import {
   User, ChevronRight, Share2, Flag, ChevronLeft, ChevronRight as ChevronRightIcon,
   X, Crown, Sparkles, MessageCircle, Clock,
   AlertTriangle, ShieldCheck,
-  Grid, Camera,
+  Grid, Camera, Car, CheckCircle,
   Calendar, Gauge, Fuel, Layers, Truck, Anchor, Ruler, Wrench, Maximize, Home, Shirt, Type, Gem, HardDrive, Zap, Music, Book, Plane, DollarSign, GraduationCap, MapPin as MapPinIcon, Star, Briefcase, Lock, Scissors
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -91,8 +91,8 @@ const ICON_MAP: Record<string, any> = {
 };
 
 const getOptimizedImage = (url: string | null, width = 800) => {
-  if (!url || url === 'undefined' || url === 'null' || url.trim() === '') {
-    return '/placeholder.webp'; 
+  if (!url || url === 'undefined' || url === 'null' || url.trim() === '' || url.includes('auto_part_perm_') || url.includes('distri_20_part_')) {
+    return '/placeholder-product.svg';
   }
   return url;
 };
@@ -104,12 +104,13 @@ declare global {
 }
 
 function parseProductImages(raw: unknown): string[] {
-  if (!raw || typeof raw !== 'string') return []
+  if (!raw || typeof raw !== 'string') return ['/placeholder-product.svg']
   try {
     const imgs = JSON.parse(raw)
-    return Array.isArray(imgs) ? imgs : [raw]
+    const validImgs = Array.isArray(imgs) ? imgs.filter(img => typeof img === 'string' && img.trim()) : [raw]
+    return validImgs.length > 0 ? validImgs : ['/placeholder-product.svg']
   } catch {
-    return [raw]
+    return raw && typeof raw === 'string' && raw.trim() ? [raw] : ['/placeholder-product.svg']
   }
 }
 
@@ -396,6 +397,8 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     : 0;
   const isProActive = seller?.is_pro && daysRemaining > 0;
   const isBoosted = product.boosted_until && new Date(product.boosted_until) > new Date();
+  const deliverySpec = specsList.find(([label]) => label.toLowerCase().includes('livraison') || label.toLowerCase().includes('délai'))
+  const deliveryEstimate = deliverySpec ? deliverySpec[1] : '5 à 7 jours'
 
   return (
     <div className="min-h-dvh bg-[#F8FAFC] dark:bg-slate-900 pb-12 font-sans text-gray-900 dark:text-slate-100 overflow-x-hidden flex flex-col relative transition-colors duration-200">
@@ -526,30 +529,99 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
               </Link>
             </div>
 
-            {/* FICHE TECHNIQUE */}
-            {specsList.length > 0 && (
-                <div className="bg-[#F8FAFC] dark:bg-slate-800/50 p-5 rounded-3xl border border-gray-100 dark:border-slate-700/50 mb-8">
-                    <h2 className="font-black text-[10px] uppercase tracking-[0.2em] text-gray-500 dark:text-slate-400 mb-4 flex items-center gap-2">
-                        <Grid size={14} /> Fiche Technique
-                    </h2>
-                    <div className="grid grid-cols-2 gap-3">
-                        {specsList.map(([label, value]: string[], i: number) => {
-                            if(!value) return null;
-                            const IconComponent = ICON_MAP[label] || Sparkles;
-                            
-                            return (
-                                <div key={i} className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-white dark:border-slate-700/50 flex flex-col relative overflow-hidden">
-                                    <IconComponent className="absolute -right-2 -bottom-2 text-gray-50 dark:text-slate-700 opacity-20 rotate-[-15deg]" size={40} />
-                                    <span className="text-[9px] font-bold text-gray-500 dark:text-slate-400 uppercase mb-1 flex items-center gap-1.5">
-                                        {label}
-                                    </span>
-                                    <span className="text-sm font-bold text-gray-900 dark:text-slate-100 truncate relative z-10">{value}</span>
-                                </div>
-                            )
-                        })}
-                    </div>
-                </div>
-            )}
+            {/* BADGE ESTIMATION DE LIVRAISON */}
+            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 p-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/50 flex items-center gap-4 mb-8 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+                <Truck size={22} />
+              </div>
+              <div className="flex-1">
+                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+                  Livraison estimée
+                </p>
+                <p className="text-sm font-extrabold text-emerald-950 dark:text-emerald-200 mt-0.5">
+                  {deliveryEstimate}
+                </p>
+                <p className="text-[10px] text-emerald-800/70 dark:text-emerald-400/70 mt-0.5 font-medium">
+                  Expédition sécurisée vers Moroni.
+                </p>
+              </div>
+            </div>
+
+            {/* FICHE TECHNIQUE DISTRIAUTO STYLE */}
+            {specsList.length > 0 && (() => {
+                const compatibilitySpec = specsList.find(([label]) => label.toLowerCase().includes('compatib'))
+                const oemSpec = specsList.find(([label]) => label.toLowerCase().includes('oem'))
+                const regularSpecs = specsList.filter(([label]) => !label.toLowerCase().includes('compatib') && !label.toLowerCase().includes('oem'))
+
+                return (
+                  <>
+                    {/* CARTES FICHE TECHNIQUE */}
+                    {regularSpecs.length > 0 && (
+                      <div className="bg-[#F8FAFC] dark:bg-slate-800/50 p-5 rounded-3xl border border-gray-100 dark:border-slate-700/50 mb-6">
+                          <h2 className="font-black text-[10px] uppercase tracking-[0.2em] text-gray-500 dark:text-slate-400 mb-4 flex items-center gap-2">
+                              <Grid size={14} /> Fiche Technique
+                          </h2>
+                          <div className="grid grid-cols-2 gap-3">
+                              {regularSpecs.map(([label, value]: string[], i: number) => {
+                                  if(!value) return null;
+                                  const IconComponent = ICON_MAP[label] || Sparkles;
+                                  const labelLower = label.toLowerCase();
+                                  const isLong = value.length > 25 || labelLower.includes('spécification') || labelLower.includes('complémentaire');
+                                  const colClass = isLong ? 'col-span-2' : 'col-span-1';
+
+                                  return (
+                                      <div key={i} className={`${colClass} bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-white dark:border-slate-700/50 flex flex-col relative overflow-hidden`}>
+                                          <IconComponent className="absolute -right-2 -bottom-2 text-gray-50 dark:text-slate-700 opacity-20 rotate-[-15deg]" size={40} />
+                                          <span className="text-[9px] font-bold text-gray-500 dark:text-slate-400 uppercase mb-1.5 flex items-center gap-1.5">
+                                              {label}
+                                          </span>
+                                          <span className="text-sm font-bold text-gray-900 dark:text-slate-100 leading-snug break-words relative z-10">{value}</span>
+                                      </div>
+                                  )
+                              })}
+                          </div>
+                      </div>
+                    )}
+
+                    {/* VÉHICULES COMPATIBLES */}
+                    {compatibilitySpec && (
+                      <div className="bg-emerald-50/60 dark:bg-emerald-950/30 p-5 rounded-3xl border border-emerald-100 dark:border-emerald-900/50 mb-6 shadow-xs">
+                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800 dark:text-emerald-300 mb-3 flex items-center gap-2">
+                          <Car size={16} className="text-emerald-600 dark:text-emerald-400" /> Véhicules Compatibles
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {compatibilitySpec[1].split(/[;,\n]+/).map((car: string, idx: number) => (
+                            car.trim() ? (
+                              <div key={idx} className="bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl border border-emerald-100 dark:border-slate-700/60 flex items-center gap-2 shadow-xs text-xs font-bold text-slate-800 dark:text-slate-200">
+                                <CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <span className="leading-tight">{car.trim()}</span>
+                              </div>
+                            ) : null
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* NUMÉROS OEM / RÉFÉRENCES CONSTRUCTEURS */}
+                    {oemSpec && (
+                      <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-700/60 mb-8 shadow-xs">
+                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-brand dark:text-emerald-400" /> Numéros OEM / Références d'origine
+                        </h3>
+                        <div className="flex flex-wrap gap-2">
+                          {oemSpec[1].split(/[;,\n]+/).map((ref: string, idx: number) => (
+                            ref.trim() ? (
+                              <span key={idx} className="bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold text-slate-800 dark:text-slate-200 shadow-xs">
+                                {ref.trim()}
+                              </span>
+                            ) : null
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )
+            })()}
 
             {description && (
                 <div className="mb-10">
