@@ -152,7 +152,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     ? rawSpecs.split('\n').filter((line: string) => line.trim() !== '').map((line: string) => {
         const parts = line.replace('• ', '').split(' : ');
         return parts.length === 2 ? parts : null;
-    }).filter((item): item is string[] => item !== null)
+    }).filter((item: string[] | null): item is string[] => item !== null)
     : []
 
   const getData = useCallback(async () => {

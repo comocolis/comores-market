@@ -681,7 +681,7 @@ export default function ModifierPage() {
                     placeholder="Ex: 25"
                     value={formData.price}
                     onChange={e => setFormData({...formData, price: e.target.value})}
-                    helperText={formData.price && !isNaN(parseFloat(formData.price.replace(',', '.'))) ? `Équivalent à ${Math.round(parseFloat(formData.price.replace(',', '.')) * 500).toLocaleString('fr-FR')} FC` : undefined}
+                    hint={formData.price && !isNaN(parseFloat(formData.price.replace(',', '.'))) ? `Équivalent à ${Math.round(parseFloat(formData.price.replace(',', '.')) * 500).toLocaleString('fr-FR')} FC` : undefined}
                 />
 
                 <div className="grid grid-cols-2 gap-3">
