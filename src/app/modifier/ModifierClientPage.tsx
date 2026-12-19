@@ -8,7 +8,7 @@ import {
   Camera, Loader2, Type, X, ChevronLeft, Lock, Crown,
   Sparkles, ShieldCheck, GripHorizontal,
   Calendar, Gauge, Fuel, HardDrive, Home, Maximize, Layers,
-  Ruler, Shirt, Briefcase, Zap, Scissors, Truck, Anchor, Watch, Gem, 
+  Ruler, Shirt, Briefcase, Zap, Scissors, Truck, Anchor, Watch, Gem, Euro,
   Music, Book, Plane, Utensils, Wrench, GraduationCap, Clock, 
   MapPin, Star, Save, PenTool
 } from 'lucide-react'
@@ -371,20 +371,44 @@ export default function ModifierPage() {
             customSubToSet = existingSub;
         }
 
-        const deliveryMatch = product.description?.match(/Délai de livraison\s*:\s*([^\n•]+)/i);
-        const deliveryEst = deliveryMatch ? deliveryMatch[1].trim() : '5 à 7 jours';
+        const descParts = (product.description || '').split('--- ✨ CARACTÉRISTIQUES ---');
+        const mainDesc = descParts[0]?.trim() || '';
+        const specsPart = descParts.length > 1 ? descParts[1].trim() : '';
+
+        const loadedSpecs: Record<string, string> = {};
+        if (specsPart) {
+          specsPart.split('\n').forEach((line: string) => {
+            const cleanLine = line.replace(/^•\s*/, '').trim();
+            if (cleanLine.includes(' : ')) {
+              const [label, val] = cleanLine.split(' : ');
+              if (label && val) {
+                const currentFields = (SPECIFIC_FIELDS && SPECIFIC_FIELDS[subCategoryToSet]) || [];
+                const fieldMatch = currentFields.find(f => f.label.toLowerCase() === label.trim().toLowerCase());
+                if (fieldMatch) {
+                  loadedSpecs[fieldMatch.key] = val.trim();
+                } else {
+                  loadedSpecs[label.trim()] = val.trim();
+                }
+              }
+            }
+          });
+        }
+
+        const deliveryEst = loadedSpecs['Délai de livraison'] || loadedSpecs['delivery_estimate'] || (product.description?.match(/Délai de livraison\s*:\s*([^\n•]+)/i)?.[1]?.trim()) || '5 à 7 jours';
+        const priceInEuro = product.price ? (product.price / 500).toString() : '';
 
         setFormData({
-            title: product.title,
-            price: product.price.toString(),
-            description: product.description, 
+            title: product.title || '',
+            price: priceInEuro,
+            description: mainDesc,
             category_id: categoryId.toString(),
             sub_category: subCategoryToSet,
-            location_island: product.location_island,
-            location_city: product.location_city,
-            whatsapp_number: product.whatsapp_number,
+            location_island: product.location_island || 'Ngazidja',
+            location_city: product.location_city || '',
+            whatsapp_number: product.whatsapp_number || '',
             delivery_estimate: deliveryEst
         })
+        setSpecs(loadedSpecs)
         setCustomSubCat(customSubToSet);
 
         try {
@@ -546,18 +570,22 @@ export default function ModifierPage() {
     setLoading(true)
     try {
       let finalDescription = formData.description;
-      
+      let specsText = "\n\n--- ✨ CARACTÉRISTIQUES ---\n";
+      specsText += `• Délai de livraison : ${formData.delivery_estimate || '5 à 7 jours'}\n`;
+
       if (Object.keys(specs).length > 0) {
-          let specsText = "\n\n--- ✨ CARACTÉRISTIQUES ---\n";
           currentSpecFields.forEach((field) => {
               if (specs[field.key]) {
                   specsText += `• ${field.label} : ${specs[field.key]}\n`;
               }
           });
-          finalDescription += specsText;
       }
+      finalDescription += specsText;
 
-      const check = await moderateContent(formData.title, finalDescription, formData.price);
+      const priceEuro = parseFloat(formData.price.replace(',', '.')) || 0;
+      const priceKmf = Math.round(priceEuro * 500);
+
+      const check = await moderateContent(formData.title, finalDescription, priceKmf.toString());
 
       if (!check.is_safe) {
         toast.error(`Refusé : ${check.reason}`)
@@ -569,7 +597,7 @@ export default function ModifierPage() {
         .from('products')
         .update({
             title: formData.title,
-            price: formData.price,
+            price: priceKmf,
             description: finalDescription,
             category_id: formData.category_id,
             sub_category: finalSubCategory,
@@ -646,12 +674,14 @@ export default function ModifierPage() {
                 />
 
                 <UiInput
-                    label="Prix (FC)"
+                    label="Prix (€)"
                     type="number"
-                    inputMode="numeric"
-                    startAdornment="FC"
+                    step="0.01"
+                    startAdornment={<Euro size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
+                    placeholder="Ex: 25"
                     value={formData.price}
                     onChange={e => setFormData({...formData, price: e.target.value})}
+                    helperText={formData.price && !isNaN(parseFloat(formData.price.replace(',', '.'))) ? `Équivalent à ${Math.round(parseFloat(formData.price.replace(',', '.')) * 500).toLocaleString('fr-FR')} FC` : undefined}
                 />
 
                 <div className="grid grid-cols-2 gap-3">

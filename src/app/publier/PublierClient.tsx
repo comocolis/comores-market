@@ -8,7 +8,7 @@ import {
   Camera, Loader2, Type, X, ChevronLeft, Lock, Crown,
   Phone, Ban, Sparkles, ShieldCheck, GripHorizontal,
   Calendar, Gauge, Fuel, HardDrive, Home, Maximize, Layers,
-  Ruler, Shirt, Briefcase, Zap, Scissors, Truck, Anchor, Watch, Gem, 
+  Ruler, Shirt, Briefcase, Zap, Scissors, Truck, Anchor, Watch, Gem, Euro,
   Music, Book, Plane, Utensils, Wrench, GraduationCap, Clock, 
   MapPin, Star, AlertCircle, PenTool 
 } from 'lucide-react'
@@ -605,7 +605,10 @@ export default function PublierClient() {
       }
       finalDescription += specsText;
 
-      const check = await moderateContent(formData.title, finalDescription, formData.price);
+      const priceEuro = parseFloat(formData.price.replace(',', '.')) || 0;
+      const priceKmf = Math.round(priceEuro * 500);
+
+      const check = await moderateContent(formData.title, finalDescription, priceKmf.toString());
       if (!check.is_safe) {
         toast.error(`Refusé : ${check.reason}`)
         setLoading(false)
@@ -614,7 +617,8 @@ export default function PublierClient() {
 
       const { error: productError } = await supabase.from('products').insert({
           ...formData,
-          description: finalDescription, 
+          price: priceKmf,
+          description: finalDescription,
           user_id: user.id,
           images: JSON.stringify(images.map(img => img.url)),
           quality_score: check.quality_score,
@@ -717,13 +721,14 @@ export default function PublierClient() {
                 />
 
                 <UiInput
-                    label="Prix (FC)"
+                    label="Prix (€)"
                     type="number"
-                    inputMode="numeric"
-                    startAdornment="FC"
-                    placeholder="150000"
+                    step="0.01"
+                    startAdornment={<Euro size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />}
+                    placeholder="Ex: 25"
                     value={formData.price}
                     onChange={e => setFormData({...formData, price: e.target.value})}
+                    helperText={formData.price && !isNaN(parseFloat(formData.price.replace(',', '.'))) ? `Équivalent à ${Math.round(parseFloat(formData.price.replace(',', '.')) * 500).toLocaleString('fr-FR')} FC` : undefined}
                 />
 
                 {suggestedCat && (formData.category_id !== suggestedCat.categoryId || formData.sub_category !== suggestedCat.subCategory) && (

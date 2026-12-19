@@ -91,8 +91,8 @@ const ICON_MAP: Record<string, any> = {
 };
 
 const getOptimizedImage = (url: string | null, width = 800) => {
-  if (!url || url === 'undefined' || url === 'null' || url.trim() === '' || url.includes('auto_part_perm_') || url.includes('distri_20_part_')) {
-    return '/placeholder-product.svg';
+  if (!url || url === 'undefined' || url === 'null' || url.trim() === '') {
+    return '/placeholder.webp';
   }
   return url;
 };
@@ -104,13 +104,12 @@ declare global {
 }
 
 function parseProductImages(raw: unknown): string[] {
-  if (!raw || typeof raw !== 'string') return ['/placeholder-product.svg']
+  if (!raw || typeof raw !== 'string') return []
   try {
     const imgs = JSON.parse(raw)
-    const validImgs = Array.isArray(imgs) ? imgs.filter(img => typeof img === 'string' && img.trim()) : [raw]
-    return validImgs.length > 0 ? validImgs : ['/placeholder-product.svg']
+    return Array.isArray(imgs) ? imgs : [raw]
   } catch {
-    return raw && typeof raw === 'string' && raw.trim() ? [raw] : ['/placeholder-product.svg']
+    return typeof raw === 'string' && raw.trim() ? [raw] : []
   }
 }
 
@@ -149,11 +148,11 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   const mainDescription = descriptionParts[0]?.trim() || ''
   const rawSpecs = descriptionParts.length > 1 ? descriptionParts[1].trim() : null
   
-  const specsList = rawSpecs 
+  const specsList: string[][] = rawSpecs
     ? rawSpecs.split('\n').filter((line: string) => line.trim() !== '').map((line: string) => {
         const parts = line.replace('• ', '').split(' : ');
         return parts.length === 2 ? parts : null;
-    }).filter(Boolean)
+    }).filter((item): item is string[] => item !== null)
     : []
 
   const getData = useCallback(async () => {
@@ -397,7 +396,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     : 0;
   const isProActive = seller?.is_pro && daysRemaining > 0;
   const isBoosted = product.boosted_until && new Date(product.boosted_until) > new Date();
-  const deliverySpec = specsList.find(([label]) => label.toLowerCase().includes('livraison') || label.toLowerCase().includes('délai'))
+  const deliverySpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('livraison') || spec[0].toLowerCase().includes('délai'))
   const deliveryEstimate = deliverySpec ? deliverySpec[1] : '5 à 7 jours'
 
   return (
@@ -433,7 +432,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
           src={getOptimizedImage(images[selectedImageIndex], 1000)} 
           alt={product.title} 
           fill 
-          className="object-cover opacity-90 transition duration-700" 
+          className="object-cover opacity-90 transition duration-700"
           priority={true} 
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 800px"
         />
@@ -549,9 +548,13 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
 
             {/* FICHE TECHNIQUE DISTRIAUTO STYLE */}
             {specsList.length > 0 && (() => {
-                const compatibilitySpec = specsList.find(([label]) => label.toLowerCase().includes('compatib'))
-                const oemSpec = specsList.find(([label]) => label.toLowerCase().includes('oem'))
-                const regularSpecs = specsList.filter(([label]) => !label.toLowerCase().includes('compatib') && !label.toLowerCase().includes('oem'))
+                const isDeliveryKey = (k: string) => {
+                  const norm = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+                  return norm.includes('livraison') || norm.includes('delai')
+                }
+                const compatibilitySpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('compatib'))
+                const oemSpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('oem'))
+                const regularSpecs = specsList.filter((spec: string[]) => !spec[0].toLowerCase().includes('compatib') && !spec[0].toLowerCase().includes('oem') && !isDeliveryKey(spec[0]))
 
                 return (
                   <>
@@ -575,7 +578,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
                                           <span className="text-[9px] font-bold text-gray-500 dark:text-slate-400 uppercase mb-1.5 flex items-center gap-1.5">
                                               {label}
                                           </span>
-                                          <span className="text-sm font-bold text-gray-900 dark:text-slate-100 leading-snug break-words relative z-10">{value}</span>
+                                          <span className="text-sm font-bold text-gray-900 dark:text-slate-100 leading-snug wrap-break-word relative z-10">{value}</span>
                                       </div>
                                   )
                               })}
@@ -583,18 +586,18 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
                       </div>
                     )}
 
-                    {/* VÉHICULES COMPATIBLES */}
+                    {/* VÉHICULES COMPATIBLES (STYLE DISTRIAUTO ADAPTÉ) */}
                     {compatibilitySpec && (
-                      <div className="bg-emerald-50/60 dark:bg-emerald-950/30 p-5 rounded-3xl border border-emerald-100 dark:border-emerald-900/50 mb-6 shadow-xs">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800 dark:text-emerald-300 mb-3 flex items-center gap-2">
-                          <Car size={16} className="text-emerald-600 dark:text-emerald-400" /> Véhicules Compatibles
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-gray-100 dark:border-slate-700/60 p-5 mb-6 shadow-sm">
+                        <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-900 dark:text-slate-100 mb-3 pb-3 border-b border-gray-100 dark:border-slate-700/60 flex items-center gap-2">
+                          <Car size={18} className="text-emerald-600 dark:text-emerald-400" /> Véhicules compatibles
+                        </h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                           {compatibilitySpec[1].split(/[;,\n]+/).map((car: string, idx: number) => (
                             car.trim() ? (
-                              <div key={idx} className="bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl border border-emerald-100 dark:border-slate-700/60 flex items-center gap-2 shadow-xs text-xs font-bold text-slate-800 dark:text-slate-200">
-                                <CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                                <span className="leading-tight">{car.trim()}</span>
+                              <div key={idx} className="bg-gray-50 dark:bg-slate-900/80 px-3.5 py-2.5 rounded-2xl border border-gray-100 dark:border-slate-700/50 flex items-start gap-2.5 shadow-2xs text-xs font-bold text-gray-800 dark:text-slate-200">
+                                <CheckCircle size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                <span className="leading-snug">{car.trim()}</span>
                               </div>
                             ) : null
                           ))}
@@ -602,16 +605,20 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
                       </div>
                     )}
 
-                    {/* NUMÉROS OEM / RÉFÉRENCES CONSTRUCTEURS */}
+                    {/* NUMÉRO OEM (STYLE DISTRIAUTO ADAPTÉ) */}
                     {oemSpec && (
-                      <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-3xl border border-slate-200/80 dark:border-slate-700/60 mb-8 shadow-xs">
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
-                          <ShieldCheck size={16} className="text-brand dark:text-emerald-400" /> Numéros OEM / Références d'origine
-                        </h3>
+                      <div className="bg-white dark:bg-slate-800/90 rounded-3xl border border-gray-100 dark:border-slate-700/60 p-5 mb-8 shadow-sm">
+                        <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-900 dark:text-slate-100 mb-1.5 pb-2 border-b border-gray-100 dark:border-slate-700/60 flex items-center gap-2">
+                          <ShieldCheck size={18} className="text-brand dark:text-emerald-400" /> Numéro OEM
+                        </h2>
+                        <p className="text-xs font-medium text-gray-500 dark:text-slate-400 mb-3.5">
+                          Pièce équivalente à ces références constructeurs :
+                        </p>
                         <div className="flex flex-wrap gap-2">
                           {oemSpec[1].split(/[;,\n]+/).map((ref: string, idx: number) => (
                             ref.trim() ? (
-                              <span key={idx} className="bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold text-slate-800 dark:text-slate-200 shadow-xs">
+                              <span key={idx} className="bg-gray-50 dark:bg-slate-900/90 px-3.5 py-2 rounded-xl border border-gray-200/80 dark:border-slate-700/60 text-xs font-mono font-black text-gray-800 dark:text-slate-200 shadow-2xs flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-brand dark:bg-emerald-400 shrink-0" />
                                 {ref.trim()}
                               </span>
                             ) : null

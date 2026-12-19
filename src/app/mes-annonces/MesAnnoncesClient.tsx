@@ -8,13 +8,14 @@ import PriceTag from '@/components/PriceTag';
 import { 
   Trash2, MapPin, Loader2, ArrowLeft, Pencil,
   BarChart3, AlertTriangle, ChevronRight, Sparkles, ShoppingBag,
-  Zap, Clock 
+  Zap, Clock, Search, X
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { EmptyStateListings } from '@/components/EmptyState'
 import { UiButton } from '@/components/ui'
+import { getFirstProductImage } from '@/utils/parseImages'
 
 export default function MesAnnoncesClient() {
   const supabase = createClient()
@@ -22,6 +23,7 @@ export default function MesAnnoncesClient() {
   const [products, setProducts] = useState<any[]>([])
   const [stats, setStats] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
 
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean, productId: string | null }>({
       isOpen: false, productId: null
@@ -70,6 +72,16 @@ export default function MesAnnoncesClient() {
     }
   }
 
+  const filteredProducts = products.filter(product => {
+    if (!searchTerm.trim()) return true
+    const term = searchTerm.toLowerCase().trim()
+    return (
+      product.title?.toLowerCase().includes(term) ||
+      product.sub_category?.toLowerCase().includes(term) ||
+      product.location_city?.toLowerCase().includes(term)
+    )
+  })
+
   return (
     <div className="min-h-screen bg-[#F0F2F5] dark:bg-slate-900 pb-32 font-sans text-gray-900 dark:text-slate-100 transition-colors duration-200">
       
@@ -116,9 +128,34 @@ export default function MesAnnoncesClient() {
             </div>
             <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/10 flex items-center gap-2">
                 <ShoppingBag size={14} className="text-white" />
-                <span className="text-xs font-black text-white">{products.length}</span>
+                <span className="text-xs font-black text-white">{filteredProducts.length}{searchTerm ? ` / ${products.length}` : ''}</span>
             </div>
         </div>
+
+        {/* BARRE DE RECHERCHE DANS MES ANNONCES */}
+        {products.length > 0 && (
+          <div className="mt-4 px-2">
+            <div className="relative flex items-center w-full">
+              <Search size={18} className="absolute left-4 text-white/70" aria-hidden="true" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Rechercher une annonce par titre, ville..."
+                className="w-full bg-white/15 focus:bg-white/25 text-white placeholder-white/60 text-sm font-medium pl-11 pr-10 py-3 rounded-2xl border border-white/20 outline-none transition-all shadow-inner"
+              />
+              {searchTerm && (
+                <button
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-3.5 text-white/80 hover:text-white p-1 rounded-full bg-black/20 active:scale-90 transition"
+                  aria-label="Effacer la recherche"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="p-5 space-y-5 max-w-lg mx-auto">
@@ -126,8 +163,14 @@ export default function MesAnnoncesClient() {
             <div className="flex justify-center pt-20"><Loader2 className="animate-spin text-brand dark:text-emerald-400" size={32} /></div>
         ) : products.length === 0 ? (
             <EmptyStateListings />
+        ) : filteredProducts.length === 0 ? (
+            <div className="text-center text-gray-500 dark:text-slate-400 pt-16">
+                <Search size={40} className="mx-auto opacity-20 mb-3 text-gray-400" />
+                <p className="text-sm font-bold">Aucune annonce ne correspond à "{searchTerm}"</p>
+                <button onClick={() => setSearchTerm('')} className="mt-2 text-xs font-bold text-brand dark:text-emerald-400 underline">Effacer la recherche</button>
+            </div>
         ) : (
-            products.map((product, idx) => {
+            filteredProducts.map((product, idx) => {
                 let img = null; try { img = JSON.parse(product.images)[0] } catch { img = product.images }
                 const views = stats[product.id] || 0
                 
