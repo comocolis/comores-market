@@ -21,6 +21,7 @@ import { arrayMove, SortableContext, useSortable, horizontalListSortingStrategy 
 import { CSS } from '@dnd-kit/utilities'
 
 import { compressImage } from '@/utils/compressImage'
+import { detectProductSpecValues } from '@/utils/productSpecAutofill'
 import { containsContactInfo } from '@/utils/contentSafety'
 import { trackListingCreated } from '@/lib/analytics'
 import { rephraseText, moderateContent } from '@/lib/edge-functions'
@@ -385,6 +386,7 @@ export default function PublierClient() {
   
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [isGeneratingDescription, setIsGeneratingDescription] = useState(false)
   const [isRephrasing, setIsRephrasing] = useState(false) 
   const [images, setImages] = useState<{ id: string, url: string }[]>([])
   const [isPro, setIsPro] = useState(false)
@@ -392,6 +394,10 @@ export default function PublierClient() {
   const [adsCount, setAdsCount] = useState(0)
   
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const descriptionEditedByUser = useRef(false)
+  const generatedDescription = useRef('')
+  const lastGeneratedInput = useRef('')
+  const generationRequestId = useRef(0)
 
   const [formData, setFormData] = useState({
     title: '', price: '', description: '', category_id: '1', sub_category: '',
@@ -401,11 +407,10 @@ export default function PublierClient() {
   
   const [customSubCat, setCustomSubCat] = useState('')
   const [specs, setSpecs] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-      setSpecs({})
-      setCustomSubCat('')
-  }, [formData.category_id, formData.sub_category])
+  const autoFilledSpecs = useRef<Record<string, string>>({})
+  const manuallyEditedSpecs = useRef(new Set<string>())
+  const autoFillContext = useRef(JSON.stringify([formData.category_id, formData.sub_category]))
+  const lastAutoFillInput = useRef('')
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 10 } }),
@@ -415,6 +420,90 @@ export default function PublierClient() {
   const currentSubCats = SUB_CATEGORIES[parseInt(formData.category_id)] || []
   const currentSpecFields = SPECIFIC_FIELDS[formData.sub_category] || []
   const suggestedCat = useMemo(() => detectCategoryAndSubCategory(formData.title), [formData.title])
+
+  useEffect(() => {
+    const contextKey = JSON.stringify([formData.category_id, formData.sub_category])
+    const inputKey = JSON.stringify([formData.category_id, formData.sub_category, formData.title])
+    if (inputKey === lastAutoFillInput.current) return
+
+    const contextChanged = contextKey !== autoFillContext.current
+    const currentSpecs = contextChanged ? {} : specs
+    if (contextChanged) {
+      autoFillContext.current = contextKey
+      autoFilledSpecs.current = {}
+      manuallyEditedSpecs.current.clear()
+      setCustomSubCat('')
+    }
+    lastAutoFillInput.current = inputKey
+
+    const fields = SPECIFIC_FIELDS[formData.sub_category] || []
+    const availableKeys = new Set(fields.map(field => field.key))
+    const suggestions = Object.fromEntries(
+      Object.entries(detectProductSpecValues(formData.title, formData.sub_category))
+        .filter(([key]) => availableKeys.has(key))
+    )
+    const nextSpecs = { ...currentSpecs }
+    const nextAutoFilledSpecs: Record<string, string> = {}
+
+    if (!contextChanged) {
+      for (const [key, previousValue] of Object.entries(autoFilledSpecs.current)) {
+        if (currentSpecs[key] === previousValue && !manuallyEditedSpecs.current.has(key)) {
+          const nextValue = suggestions[key]
+          if (nextValue) {
+            nextSpecs[key] = nextValue
+            nextAutoFilledSpecs[key] = nextValue
+          } else {
+            delete nextSpecs[key]
+          }
+        }
+      }
+    }
+
+    for (const [key, value] of Object.entries(suggestions)) {
+      if (manuallyEditedSpecs.current.has(key)) continue
+      if (!nextSpecs[key]?.trim()) {
+        nextSpecs[key] = value
+        nextAutoFilledSpecs[key] = value
+      } else if (nextSpecs[key] === autoFilledSpecs.current[key]) {
+        nextAutoFilledSpecs[key] = value
+      }
+    }
+
+    autoFilledSpecs.current = nextAutoFilledSpecs
+    if (JSON.stringify(nextSpecs) !== JSON.stringify(specs)) setSpecs(nextSpecs)
+  }, [formData.title, formData.category_id, formData.sub_category, specs])
+
+  const descriptionInput = useMemo(() => {
+    const title = formData.title.trim()
+    const category = CATEGORIES_LIST.find(cat => cat.id.toString() === formData.category_id)?.label
+    const subCategory = formData.sub_category === 'Autre' ? customSubCat.trim() : formData.sub_category
+
+    if (!title || !category || !subCategory) return null
+
+    const detailEntries = Object.entries(specs)
+      .map(([key, value]): [string, string] => [
+        SPECIFIC_FIELDS[formData.sub_category]?.find(field => field.key === key)?.label || key,
+        value.trim(),
+      ])
+      .filter(([, value]) => value)
+
+    if (formData.price.trim()) detailEntries.push(['Prix affiché (€)', formData.price.trim()])
+    detailEntries.push(['Délai de livraison', formData.delivery_estimate])
+    if (formData.location_city.trim()) detailEntries.push(['Ville', formData.location_city.trim()])
+
+    const details = Object.fromEntries(detailEntries)
+
+    return { title, category, subCategory, details }
+  }, [
+    formData.title,
+    formData.category_id,
+    formData.sub_category,
+    formData.price,
+    formData.delivery_estimate,
+    formData.location_city,
+    customSubCat,
+    specs,
+  ])
 
   useEffect(() => {
     const checkUser = async () => {
@@ -436,6 +525,59 @@ export default function PublierClient() {
     }
     checkUser()
   }, [router, supabase])
+
+  useEffect(() => {
+    if (!descriptionInput || descriptionEditedByUser.current) {
+      setIsGeneratingDescription(false)
+      return
+    }
+
+    const inputKey = JSON.stringify(descriptionInput)
+    if (inputKey === lastGeneratedInput.current) return
+
+    const controller = new AbortController()
+    const requestId = ++generationRequestId.current
+    const timeoutId = window.setTimeout(async () => {
+      setIsGeneratingDescription(true)
+      try {
+        const response = await fetch('/api/generate-description', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(descriptionInput),
+          signal: controller.signal,
+        })
+        const data = await response.json()
+
+        if (!response.ok) throw new Error(data?.error || 'Génération impossible')
+        if (typeof data?.text !== 'string' || !data.text.trim()) {
+          throw new Error('Aucune description reçue')
+        }
+        if (controller.signal.aborted || descriptionEditedByUser.current) return
+
+        const nextDescription = data.text.trim()
+        generatedDescription.current = nextDescription
+        lastGeneratedInput.current = inputKey
+        setFormData(prev => ({ ...prev, description: nextDescription }))
+        toast.success('Description générée automatiquement.')
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error('Product description generation failed:', error)
+          toast.error('Impossible de générer la description automatiquement.')
+        }
+      } finally {
+        if (generationRequestId.current === requestId) setIsGeneratingDescription(false)
+      }
+    }, 900)
+
+    return () => {
+      window.clearTimeout(timeoutId)
+      controller.abort()
+      if (generationRequestId.current === requestId) {
+        generationRequestId.current += 1
+        setIsGeneratingDescription(false)
+      }
+    }
+  }, [descriptionInput])
 
   const addWatermark = (file: File): Promise<Blob> => {
       return new Promise((resolve) => {
@@ -797,7 +939,11 @@ export default function PublierClient() {
                                         label={field.label}
                                         startAdornment={icon}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => setSpecs({ ...specs, [field.key]: e.target.value })}
+                                        onChange={(e) => {
+                                            manuallyEditedSpecs.current.add(field.key)
+                                            delete autoFilledSpecs.current[field.key]
+                                            setSpecs(prev => ({ ...prev, [field.key]: e.target.value }))
+                                        }}
                                     >
                                         <option value="">Sélectionner...</option>
                                         {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
@@ -811,7 +957,11 @@ export default function PublierClient() {
                                         startAdornment={icon}
                                         placeholder={field.placeholder}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => setSpecs({ ...specs, [field.key]: e.target.value })}
+                                        onChange={(e) => {
+                                            manuallyEditedSpecs.current.add(field.key)
+                                            delete autoFilledSpecs.current[field.key]
+                                            setSpecs(prev => ({ ...prev, [field.key]: e.target.value }))
+                                        }}
                                     />
                                 )
                             })}
@@ -873,18 +1023,32 @@ export default function PublierClient() {
             <div className="space-y-2">
                 <div className="flex justify-between items-center mb-1 px-1">
                     <label htmlFor="listing-description" className="text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Description Prestige</label>
-                    <button type="button" onClick={handleRephrase} disabled={isRephrasing} aria-label="Améliorer la description avec l'IA" className="flex items-center gap-1 text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-full border border-blue-100 dark:border-blue-900/50 transition-all active:scale-95 disabled:opacity-60">
+                    <div className="flex items-center gap-2">
+                        {isGeneratingDescription && (
+                            <span role="status" className="flex items-center gap-1 text-[10px] font-bold text-brand dark:text-emerald-400">
+                                <Loader2 size={12} className="animate-spin" />
+                                Génération…
+                            </span>
+                        )}
+                        <button type="button" onClick={handleRephrase} disabled={isRephrasing || isGeneratingDescription} aria-label="Améliorer la description avec l'IA" className="flex items-center gap-1 text-[10px] font-black text-blue-700 dark:text-blue-400 uppercase bg-blue-50 dark:bg-blue-950/40 px-3 py-1.5 rounded-full border border-blue-100 dark:border-blue-900/50 transition-all active:scale-95 disabled:opacity-60">
                         {isRephrasing ? <Loader2 size={10} className="animate-spin" /> : <Sparkles size={10} />}
                         Sublimer
-                    </button>
+                        </button>
+                    </div>
                 </div>
                 <UiTextarea
                     id="listing-description"
                     className="min-h-40!"
                     placeholder="Décrivez votre produit avec élégance..."
                     value={formData.description}
-                    onChange={e => setFormData({...formData, description: e.target.value})}
+                    onChange={e => {
+                        descriptionEditedByUser.current = e.target.value !== generatedDescription.current
+                        setFormData({...formData, description: e.target.value})
+                    }}
                 />
+                <p className="px-1 text-[11px] text-gray-500 dark:text-slate-400">
+                    Générée automatiquement avec le titre, la catégorie et la sous-catégorie. Les détails renseignés affinent le résultat.
+                </p>
             </div>
 
             <div className="bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-2xl p-4 flex items-start gap-3">
@@ -895,7 +1059,7 @@ export default function PublierClient() {
                 </div>
             </div>
 
-            <UiButton type="submit" size="lg" loading={loading} disabled={isRephrasing} className="w-full uppercase tracking-widest text-sm shadow-xl shadow-brand/30">
+            <UiButton type="submit" size="lg" loading={loading} disabled={isRephrasing || isGeneratingDescription} className="w-full uppercase tracking-widest text-sm shadow-xl shadow-brand/30">
                 {loading ? 'Publication...' : "Publier l'annonce"}
             </UiButton>
         </form>
