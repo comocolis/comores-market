@@ -1,0 +1,10 @@
+<resources>
+    <color name="photo_surface">#FFFFFF</color>
+    <color name="photo_ink">#101828</color>
+    <color name="photo_muted">#475467</color>
+    <color name="photo_line">#EAECF0</color>
+    <color name="photo_soft">#F8FAFC</color>
+    <color name="photo_accent">#15803D</color>
+    <color name="photo_icon_bg">#DCFCE7</color>
+    <color name="photo_handle">#CBD5E1</color>
+</resources>
