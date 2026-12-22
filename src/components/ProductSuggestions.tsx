@@ -8,6 +8,15 @@ import type { LucideIcon } from 'lucide-react'
 import { getFirstProductImage } from '@/utils/parseImages'
 import PriceTag from '@/components/PriceTag'
 
+interface SuggestedProduct {
+  id: string
+  title: string
+  price: number
+  images: unknown
+  location_city: string | null
+  boosted_until: string | null
+}
+
 interface ProductSuggestionsProps {
   userId?: string | null
   excludeProductId?: string
@@ -25,7 +34,7 @@ export default function ProductSuggestions({
   title = "Recommandé pour vous",
   icon: TitleIcon,
 }: ProductSuggestionsProps) {
-  const [suggestions, setSuggestions] = useState<any[]>([])
+  const [suggestions, setSuggestions] = useState<SuggestedProduct[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -68,7 +77,7 @@ export default function ProductSuggestions({
         {TitleIcon ? <TitleIcon size={14} className="text-brand dark:text-emerald-400" aria-hidden="true" /> : null} {title}
       </h2>
       <div className="px-4 grid grid-cols-2 gap-3">
-        {suggestions.map((product: any) => {
+        {suggestions.map((product) => {
           const img = getFirstProductImage(product.images)
           const isBoosted = product.boosted_until && new Date(product.boosted_until) > new Date()
 

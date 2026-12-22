@@ -2,7 +2,7 @@
 
 import { createClient } from '@/utils/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState, useCallback, Suspense } from 'react'
 import { 
   Loader2, Users, ShoppingBag, ShieldCheck, Search, Trash2, LogOut, 
   Flag, AlertTriangle, Star, Zap, FileText, MapPin, Crown, XCircle, Shield, ShieldAlert,
@@ -14,15 +14,17 @@ import Link from 'next/link'
 import { UiInput } from '@/components/ui'
 import { generatePROReceipt } from '@/utils/generateReceipt'
 
-const sortProducts = (items: any[]) => {
-  return [...items].sort((a: any, b: any) => {
+type SortableProduct = { boosted_until?: string | null; is_pro?: boolean; created_at: string }
+
+const sortProducts = <T extends SortableProduct>(items: T[]) => {
+  return [...items].sort((a, b) => {
     const now = new Date().getTime()
     const aBoost = a.boosted_until && new Date(a.boosted_until).getTime() > now
     const bBoost = b.boosted_until && new Date(b.boosted_until).getTime() > now
     
     if (aBoost && !bBoost) return -1
     if (!aBoost && bBoost) return 1
-    if (aBoost && bBoost) return new Date(b.boosted_until).getTime() - new Date(a.boosted_until).getTime()
+    if (a.boosted_until && b.boosted_until && aBoost && bBoost) return new Date(b.boosted_until).getTime() - new Date(a.boosted_until).getTime()
 
     if (a.is_pro && !b.is_pro) return -1
     if (!a.is_pro && b.is_pro) return 1
@@ -30,6 +32,12 @@ const sortProducts = (items: any[]) => {
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   })
 }
+
+type DashboardUser = { id: string; full_name: string; email: string; avatar_url: string | null; subscription_end_date: string; is_pro: boolean; is_banned: boolean; role: string }
+type DashboardProduct = SortableProduct & { id: string; title: string; price: number; images: string; location_island: string; quality_score: number; profiles?: { full_name: string; email: string } | null }
+type DashboardReport = { id: string; status: string; created_at: string; reason: string; product_id: string; product?: { title: string } | null; reporter?: { full_name: string } | null }
+type DashboardReview = { id: string; rating: number; comment: string; created_at: string; reviewer?: { full_name: string; avatar_url: string | null } | null; target?: { full_name: string } | null }
+type DashboardMessage = { id: string; name: string; email: string; created_at: string; subject: string; message: string }
 
 function AdminContent() {
   const supabase = createClient()
@@ -50,11 +58,11 @@ function AdminContent() {
     messages: 0
   })
 
-  const [users, setUsers] = useState<any[]>([])
-  const [products, setProducts] = useState<any[]>([])
-  const [reports, setReports] = useState<any[]>([])
-  const [reviewsList, setReviewsList] = useState<any[]>([])
-  const [contactMessages, setContactMessages] = useState<any[]>([]) 
+  const [users, setUsers] = useState<DashboardUser[]>([])
+  const [products, setProducts] = useState<DashboardProduct[]>([])
+  const [reports, setReports] = useState<DashboardReport[]>([])
+  const [reviewsList, setReviewsList] = useState<DashboardReview[]>([])
+  const [contactMessages, setContactMessages] = useState<DashboardMessage[]>([])
   const [searchTerm, setSearchTerm] = useState('')
 
   const [targetId, setTargetId] = useState('')
@@ -72,31 +80,7 @@ function AdminContent() {
     window.history.pushState({}, '', newUrl)
   }
 
-  useEffect(() => {
-    const checkAccess = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { router.push('/compte'); return }
-
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
-      const isSuper = user.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
-      const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin'
-
-      if (!isSuper && !isAdmin) {
-        toast.error("Accès refusé.")
-        router.push('/compte') 
-        return
-      }
-
-      setCurrentUserId(user.id)
-      setCurrentUserRole(isSuper ? 'super_admin' : (profile?.role as 'admin' | 'super_admin'))
-      
-      await fetchData()
-      setLoading(false)
-    }
-    checkAccess()
-  }, [router, supabase])
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
         const [profilesRes, productsRes, reportsRes, reviewsRes, messagesRes] = await Promise.all([
             supabase.from('profiles').select('*').order('created_at', { ascending: false }),
@@ -117,20 +101,44 @@ function AdminContent() {
              setStats({
                 users: profilesRes.data.length,
                 products: productsRes.data.length,
-                pro: profilesRes.data.filter((p: any) => p.is_pro).length,
-                banned: profilesRes.data.filter((p: any) => p.is_banned).length,
-                reports: reportsRes.data?.filter((r: any) => r.status === 'pending').length || 0,
+                pro: profilesRes.data.filter((p: { is_pro?: boolean }) => p.is_pro).length,
+                banned: profilesRes.data.filter((p: { is_banned?: boolean }) => p.is_banned).length,
+                reports: reportsRes.data?.filter((r: { status?: string }) => r.status === 'pending').length || 0,
                 reviews: reviewsRes.data?.length || 0,
-                boosted: productsRes.data.filter((p: any) => p.boosted_until && new Date(p.boosted_until) > now).length,
-                lowQuality: productsRes.data.filter((p: any) => p.quality_score > 0 && p.quality_score < 5).length,
-                admins: profilesRes.data.filter((p: any) => p.role === 'admin').length,
+                boosted: productsRes.data.filter((p: SortableProduct) => p.boosted_until && new Date(p.boosted_until) > now).length,
+                lowQuality: productsRes.data.filter((p: { quality_score?: number }) => (p.quality_score ?? 0) > 0 && (p.quality_score ?? 0) < 5).length,
+                admins: profilesRes.data.filter((p: { role?: string }) => p.role === 'admin').length,
                 messages: messagesRes.data?.length || 0 
             })
         }
     } catch (e) {
         console.error("Global fetch error:", e)
     }
-  }
+  }, [supabase])
+
+  useEffect(() => {
+    const checkAccess = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { router.push('/compte'); return }
+
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
+      const isSuper = user.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
+      const isAdmin = profile?.role === 'admin' || profile?.role === 'super_admin'
+
+      if (!isSuper && !isAdmin) {
+        toast.error("Accès refusé.")
+        router.push('/compte')
+        return
+      }
+
+      setCurrentUserId(user.id)
+      setCurrentUserRole(isSuper ? 'super_admin' : (profile?.role as 'admin' | 'super_admin'))
+
+      await fetchData()
+      setLoading(false)
+    }
+    checkAccess()
+  }, [router, supabase, fetchData])
 
   const askConfirm = (title: string, message: string, action: () => void, isDanger: boolean = true) => {
       setConfirmModal({ isOpen: true, title, message, action, isDanger })
@@ -379,7 +387,7 @@ function AdminContent() {
                             <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase mb-1 inline-block ${msg.subject === 'data_deletion' ? 'bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400' : 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300'}`}>
                                 {msg.subject === 'data_deletion' ? 'SUPPRESSION DONNÉES' : msg.subject}
                             </span>
-                            <p className="text-sm text-gray-700 dark:text-slate-300 mt-1 bg-gray-50 dark:bg-slate-900/50 p-3 rounded-lg border border-gray-50 dark:border-slate-700/50 italic break-all">"{msg.message}"</p>
+                            <p className="text-sm text-gray-700 dark:text-slate-300 mt-1 bg-gray-50 dark:bg-slate-900/50 p-3 rounded-lg border border-gray-50 dark:border-slate-700/50 italic break-all">&quot;{msg.message}&quot;</p>
                         </div>
                         <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-gray-50 dark:border-slate-700/50">
                             <a href={`mailto:${msg.email}`} aria-label={`Répondre à ${msg.name}`} className="text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 px-3 py-2 rounded-lg font-bold hover:bg-blue-100 dark:hover:bg-blue-900/50 flex items-center gap-1"><Send size={12}/> Répondre</a>
@@ -442,7 +450,7 @@ function AdminContent() {
                                 <button onClick={() => askConfirm("Supprimer ?", "Irréversible.", () => deleteProduct(p.id))} aria-label={`Supprimer l'annonce ${p.title}`} className="text-red-500 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40"><Trash2 size={18} /></button>
                             </div>
                             <div className="flex gap-2 border-t border-gray-100 dark:border-slate-700/50 pt-3 mt-2">
-                                <button onClick={() => toggleBoost(p.id, isBoosted)} aria-label={isBoosted ? "Arrêter le boost" : "Booster l'annonce"} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-[10px] font-black uppercase ${isBoosted ? 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300' : 'bg-amber-500 text-white'}`}><Zap size={12}/> {isBoosted ? 'Retirer Boost' : 'Booster 24h'}</button>
+                                <button onClick={() => toggleBoost(p.id, Boolean(isBoosted))} aria-label={isBoosted ? "Arrêter le boost" : "Booster l'annonce"} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-[10px] font-black uppercase ${isBoosted ? 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300' : 'bg-amber-500 text-white'}`}><Zap size={12}/> {isBoosted ? 'Retirer Boost' : 'Booster 24h'}</button>
                                 <Link href={`/annonce/${p.id}`} target="_blank" aria-label={`Voir l'annonce ${p.title}`} className="bg-gray-50 dark:bg-slate-700 text-gray-500 dark:text-slate-300 p-3 rounded-xl border dark:border-slate-600 hover:bg-gray-100 dark:hover:bg-slate-600"><Search size={16}/></Link>
                             </div>
                         </div>
@@ -457,10 +465,10 @@ function AdminContent() {
                 {reports.map(r => (
                     <div key={r.id} className={`p-4 rounded-xl shadow-sm border ${r.status === 'pending' ? 'border-red-200 dark:border-red-900/60 bg-red-50/50 dark:bg-red-950/30' : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-700/60 opacity-60'}`}>
                         <div className="flex justify-between items-start mb-2"><span className={`text-[10px] font-black px-2 py-1 rounded uppercase ${r.status === 'pending' ? 'bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400' : 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400'}`}>{r.status}</span><span className="text-[10px] text-gray-500 dark:text-slate-400 font-bold">{new Date(r.created_at).toLocaleDateString()}</span></div>
-                        <p className="text-sm font-bold text-gray-900 dark:text-slate-100 mb-2">Motif : <span className="text-red-600 dark:text-red-400">"{r.reason}"</span></p>
+                        <p className="text-sm font-bold text-gray-900 dark:text-slate-100 mb-2">Motif : <span className="text-red-600 dark:text-red-400">&quot;{r.reason}&quot;</span></p>
                         <div className="flex gap-2 justify-end pt-2 border-t border-gray-100 dark:border-slate-700/50 mt-2">
                             <button onClick={() => deleteReportOnly(r.id)} aria-label="Supprimer signalement" className="bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300 p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-600"><Trash2 size={16}/></button>
-                            {r.product && <button onClick={() => askConfirm("Supprimer L'ANNONCE ?", "Irréversible.", () => deleteProduct(r.product_id))} aria-label="Supprimer l'annonce signalée" className="text-[10px] bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 px-3 py-2 rounded-lg font-black uppercase flex items-center gap-1 hover:bg-red-200"><XCircle size={14}/> Supprimer l'annonce</button>}
+                            {r.product && <button onClick={() => askConfirm("Supprimer L'ANNONCE ?", "Irréversible.", () => deleteProduct(r.product_id))} aria-label="Supprimer l'annonce signalée" className="text-[10px] bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 px-3 py-2 rounded-lg font-black uppercase flex items-center gap-1 hover:bg-red-200"><XCircle size={14}/> Supprimer l&apos;annonce</button>}
                             {r.status === 'pending' && <button onClick={() => resolveReport(r.id)} aria-label="Marquer comme traité" className="text-[10px] bg-gray-800 dark:bg-slate-700 text-white px-3 py-2 rounded-lg font-black uppercase flex items-center gap-1 hover:bg-gray-700"><CheckCircle size={14}/> Traité</button>}
                         </div>
                     </div>
@@ -479,7 +487,7 @@ function AdminContent() {
                                 <div><p className="font-bold text-sm text-gray-900 dark:text-slate-100">{review.reviewer?.full_name || 'Inconnu'}</p><div className="flex gap-1 mt-0.5">{[1,2,3,4,5].map(s => <Star key={s} size={10} className={s <= review.rating ? "fill-amber-400 text-amber-400" : "fill-gray-200 dark:fill-slate-700 text-gray-200 dark:text-slate-700"}/>)}</div></div>
                             </div>
                         </div>
-                        <div className="bg-gray-50 dark:bg-slate-900/50 p-3 rounded-xl mb-3"><p className="text-sm text-gray-600 dark:text-slate-300 italic">"{review.comment}"</p></div>
+                        <div className="bg-gray-50 dark:bg-slate-900/50 p-3 rounded-xl mb-3"><p className="text-sm text-gray-600 dark:text-slate-300 italic">&quot;{review.comment}&quot;</p></div>
                         <div className="flex justify-between items-center"><span className="text-[10px] text-gray-500 dark:text-slate-400 font-bold">{new Date(review.created_at).toLocaleDateString()}</span><button onClick={() => deleteReview(review.id)} aria-label="Supprimer avis" className="text-[10px] bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-3 py-2 rounded-lg font-black uppercase flex gap-1 hover:bg-red-100"><Trash2 size={12}/> Supprimer</button></div>
                     </div>
                 ))}

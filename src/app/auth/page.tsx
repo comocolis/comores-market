@@ -12,8 +12,8 @@ import { sendAdminAlert } from '@/lib/edge-functions'
 import { UiButton, UiInput, UiSelect } from '@/components/ui'
 
 const triggerRegistrationConversion = () => {
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', 'conversion', {
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', 'conversion', {
       'send_to': 'AW-16447515729/-voaCKWeu_EbENHY5KI9',
       'value': 1.0,
       'currency': 'EUR'
@@ -99,8 +99,8 @@ export default function AuthPage() {
       })
       if (error) throw error
       trackEvent('login', { method: 'google' })
-    } catch (error: any) {
-      toast.error(error.message || "Erreur lors de la connexion avec Google")
+    } catch (error) {
+      toast.error((error instanceof Error && error.message) || "Erreur lors de la connexion avec Google")
     } finally {
       setLoading(false)
     }
@@ -214,8 +214,8 @@ export default function AuthPage() {
         toast.success("Lien magique envoyé ! Vérifiez vos emails.")
       }
 
-    } catch (error: any) {
-      toast.error(error.message || "Erreur survenue")
+    } catch (error) {
+      toast.error((error instanceof Error && error.message) || "Erreur survenue")
     } finally {
       setLoading(false)
     }

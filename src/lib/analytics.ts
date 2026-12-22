@@ -5,7 +5,7 @@
 
 declare global {
   interface Window {
-    gtag?: (...args: any[]) => void;
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -15,7 +15,7 @@ declare global {
  */
 export function trackEvent(
   eventName: string,
-  eventData?: Record<string, string | number | boolean | any>
+  eventData?: Record<string, unknown>
 ) {
   if (typeof window === 'undefined' || !window.gtag) return;
 

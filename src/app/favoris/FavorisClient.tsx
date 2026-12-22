@@ -5,14 +5,20 @@ import { useEffect, useState } from 'react'
 import { Heart, ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
+import type { ProductCardData } from '@/components/ProductCard'
 import ProductCard from '@/components/ProductCard'
 import { SkeletonProductGrid } from '@/components/Skeleton'
 import { EmptyStateFavorites } from '@/components/EmptyState'
 
+interface FavoriteProduct extends ProductCardData {
+  boosted_until?: string | null
+  profiles?: { is_pro?: boolean } | null
+}
+
 export default function FavorisClient() {
   const supabase = createClient()
   const router = useRouter()
-  const [favorites, setFavorites] = useState<any[]>([])
+  const [favorites, setFavorites] = useState<FavoriteProduct[]>([])
   const [loading, setLoading] = useState(true)
   const [now] = useState(() => Date.now())
 
@@ -26,7 +32,7 @@ export default function FavorisClient() {
         .select('product:products(*, profiles(is_pro))') 
         .eq('user_id', user.id)
       
-      const products = data?.map((f: any) => f.product).filter(Boolean) || []
+      const products = ((data || []) as unknown as { product: FavoriteProduct | null }[]).map(f => f.product).filter((product): product is FavoriteProduct => product !== null)
       setFavorites(products)
       setLoading(false)
     }

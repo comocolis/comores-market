@@ -1,5 +1,7 @@
 'use client'
 
+import type { User as SupabaseUser } from '@supabase/supabase-js'
+import type { LucideIcon } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, TouchEvent, useCallback } from 'react'
@@ -40,7 +42,7 @@ function WhatsAppIcon({ size = 22 }: { size?: number }) {
 
 const cleanDescription = (value: string) => value.replace(/^[\s"”]+|[\s"”]+$/g, '').trim()
 
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
     'Année': Calendar,
     'Kilométrage': Gauge,
     'Carburant': Fuel,
@@ -113,9 +115,33 @@ function parseProductImages(raw: unknown): string[] {
   }
 }
 
+interface SellerProfile {
+  full_name?: string | null
+  avatar_url?: string | null
+  is_pro?: boolean | null
+  subscription_end_date?: string | null
+  phone_number?: string | null
+}
+
+interface ListingProduct {
+  id: string
+  title: string
+  price: number
+  images: string | null
+  description?: string | null
+  location_island?: string | null
+  location_city?: string | null
+  created_at: string
+  user_id?: string | null
+  whatsapp_number?: string | null
+  sub_category?: string | null
+  boosted_until?: string | null
+  profiles?: SellerProfile | SellerProfile[] | null
+}
+
 interface AnnonceClientProps {
   productId: string
-  initialProduct?: any
+  initialProduct?: ListingProduct | null
 }
 
 export default function AnnonceClient({ productId, initialProduct = null }: AnnonceClientProps) {
@@ -123,9 +149,9 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   const router = useRouter()
   const id = productId
   
-  const [product, setProduct] = useState<any>(initialProduct)
-  const [loading, setLoading] = useState(!initialProduct)
-  const [currentUser, setCurrentUser] = useState<any>(null)
+  const [product, setProduct] = useState<ListingProduct | null>(initialProduct)
+  const [loading, setLoading] = useState(!initialProduct && Boolean(productId))
+  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
@@ -134,10 +160,10 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   const [reporting, setReporting] = useState(false)
   
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
-  const [images, setImages] = useState<string[]>(() => parseProductImages(initialProduct?.images))
+  const images = parseProductImages(product?.images)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
-  const [suggestedProducts, setSuggestedProducts] = useState<any[]>([])
+  const [suggestedProducts, setSuggestedProducts] = useState<ListingProduct[]>([])
   
   const [touchStart, setTouchStart] = useState(0)
   const [touchEnd, setTouchEnd] = useState(0)
@@ -156,55 +182,32 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     : []
 
   const getData = useCallback(async () => {
-    if (!id) {
-        setLoading(false)
-        return
-    }
-    
+    if (!id) return null
     const { data: { user } } = await supabase.auth.getUser()
-    setCurrentUser(user)
-    
-    if (user) {
-       const { data: favs } = await supabase.from('favorites').select('product_id').eq('user_id', user.id)
-       setFavorites(new Set(favs?.map((f: any) => f.product_id)))
-    }
-
-    if (initialProduct) {
-        setLoading(false)
-        return
-    }
-
+    const { data: favs } = user
+      ? await supabase.from('favorites').select('product_id').eq('user_id', user.id)
+      : { data: [] }
+    if (initialProduct) return { user, favs, product: initialProduct }
     const { data: productData, error } = await supabase
-        .from('products')
-        .select(`
-          id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, sub_category,
-          profiles(full_name, avatar_url, is_pro, subscription_end_date, phone_number)
-        `)
-        .eq('id', id)
-        .single()
-      
-    if (productData) {
-        setProduct(productData)
-    } else if (!productData && !error) {
-        setProduct(null)
-    } else {
-        console.error("Product fetch error:", error);
-    }
-    setLoading(false)
+      .from('products')
+      .select(`id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, sub_category, profiles(full_name, avatar_url, is_pro, subscription_end_date, phone_number)`)
+      .eq('id', id)
+      .single()
+    if (error) console.error("Product fetch error:", error)
+    return { user, favs, product: productData as unknown as ListingProduct | null }
   }, [supabase, id, initialProduct])
 
-  useEffect(() => { getData() }, [getData])
-
   useEffect(() => {
-    if (product?.images) {
-      try {
-        const imgs = JSON.parse(product.images)
-        setImages(Array.isArray(imgs) ? imgs : [product.images])
-      } catch {
-        setImages([product.images])
-      }
-    }
-  }, [product])
+    let cancelled = false
+    getData().then(result => {
+      if (!result || cancelled) return
+      setCurrentUser(result.user)
+      setFavorites(new Set((result.favs || []).map((f: { product_id: string }) => f.product_id)))
+      setProduct(result.product)
+      setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [getData])
 
   useEffect(() => {
     const logView = async () => {
@@ -239,7 +242,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
 
       if (!allProducts) return
 
-      const scoredProducts = allProducts.map((p: any) => {
+      const scoredProducts = (allProducts as ListingProduct[]).map((p) => {
         let score = 0
         if (p.sub_category === product.sub_category) score += 50
         const priceRangeLow = product.price * 0.7
@@ -255,7 +258,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
       })
 
       const topSuggestions = scoredProducts
-        .sort((a: any, b: any) => b.similarityScore - a.similarityScore)
+        .sort((a, b) => b.similarityScore - a.similarityScore)
         .slice(0, 6)
 
       setSuggestedProducts(topSuggestions)
@@ -265,6 +268,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   }, [product, supabase])
 
   const submitReport = async () => {
+    if (!currentUser || !product) return
     if (!reportReason.trim()) return toast.error("Veuillez indiquer un motif.")
     setReporting(true)
     const { error } = await supabase.from('reports').insert({
@@ -305,7 +309,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currentUser) return router.push('/auth')
-    if (!message.trim()) return
+    if (!product || !message.trim()) return
     setSending(true)
     const { error } = await supabase.from('messages').insert({
         content: message, 
@@ -323,6 +327,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   }
 
   const toggleFavorite = async () => {
+    if (!product) return
     if (!currentUser) return router.push('/auth')
     const id = product.id
     if (favorites.has(id)) {
@@ -338,12 +343,14 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   }
 
   const handleShare = async () => {
+    if (!product) return
     const result = await shareLink(product.title, window.location.href)
     if (result === 'copied') toast.success("Lien copié !")
     else if (result === 'failed') toast.error("Impossible de partager le lien")
   }
 
   const handleWhatsAppClick = () => {
+    if (!product) return
     const contactPhone = product.whatsapp_number || seller?.phone_number;
 
     if (!contactPhone) {
@@ -660,9 +667,9 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
                         <Sparkles size={14} className="text-brand dark:text-emerald-400" /> Annonces similaires
                     </h2>
                     <div className="grid grid-cols-2 gap-3">
-                        {suggestedProducts.map((suggested: any) => {
+                        {suggestedProducts.map((suggested) => {
                             let img = null
-                            try { img = JSON.parse(suggested.images)[0] } catch {}
+                            try { img = JSON.parse(suggested.images || "" )[0] } catch {}
                             const isBoosted = suggested.boosted_until && new Date(suggested.boosted_until) > new Date()
                             
                             return (

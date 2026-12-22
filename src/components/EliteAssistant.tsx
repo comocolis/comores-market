@@ -161,7 +161,7 @@ export default function EliteAssistant() {
                         </div>
                         <p className="text-gray-900 dark:text-slate-100 font-black text-sm mb-1">Bonjour !</p>
                         <p className="text-gray-500 dark:text-slate-400 text-xs font-medium px-4 leading-relaxed">
-                          Je suis l'IA de Comores Market. Je peux vous aider à trouver un produit ou estimer un prix.
+                          Je suis l&apos;IA de Comores Market. Je peux vous aider à trouver un produit ou estimer un prix.
                         </p>
                         {/* DEBUG : Pour voir si le contexte est bien détecté */}
                         {contextData && (

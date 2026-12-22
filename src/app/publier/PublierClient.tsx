@@ -16,6 +16,8 @@ import { toast } from 'sonner'
 import { UiButton, UiInput, UiSelect, UiTextarea, uiButtonClasses } from '@/components/ui'
 import Link from 'next/link'
 
+import type { DragEndEvent } from '@dnd-kit/core'
+import type { LucideIcon } from 'lucide-react'
 import { DndContext, closestCenter, TouchSensor, MouseSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove, SortableContext, useSortable, horizontalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -139,7 +141,12 @@ function detectCategoryAndSubCategory(title: string): { categoryId: string; subC
   return null
 }
 
-const SPECIFIC_FIELDS: Record<string, any[]> = {
+type SpecField = { key: string; label: string; icon: LucideIcon; placeholder?: string; visibleForPartCategories?: string[] } & (
+  | { type: 'select'; options: string[] }
+  | { type: 'text' | 'number'; options?: string[] }
+)
+
+const SPECIFIC_FIELDS: Record<string, SpecField[]> = {
     'Voitures': [
         { key: 'brand', label: 'Marque', icon: Type, type: 'text', placeholder: 'Toyota, Peugeot, Renault, Mercedes...' },
         { key: 'model', label: 'Modèle', icon: Layers, type: 'text', placeholder: 'Yaris, 208, Clio, Classe C...' },
@@ -168,12 +175,15 @@ const SPECIFIC_FIELDS: Record<string, any[]> = {
         { key: 'hours', label: 'Heures / Km', icon: Clock, type: 'number', placeholder: 'Ex: 5000' }
     ],
     'Pièces Détachées': [
-        { key: 'part_category', label: 'Famille de pièce', icon: Layers, type: 'select', options: ['Freinage', 'Filtration & Vidange', 'Suspension & Amortisseurs', 'Embrayage & Transmission', 'Distribution & Moteur', 'Allumage & Démarrage', 'Électricité & Électronique', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Autre'] },
+        { key: 'part_category', label: 'Famille de pièce', icon: Layers, type: 'select', options: ['Freinage', 'Filtration & Vidange', 'Suspension & Amortisseurs', 'Embrayage & Transmission', 'Distribution & Moteur', 'Allumage & Démarrage', 'Électricité & Électronique', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Roues & Pneus', 'Autre'] },
         { key: 'brand', label: 'Marque pièce', icon: Type, type: 'text', placeholder: 'Brembo, Bosch, Valeo, SKF, LuK...' },
         { key: 'ref_fab', label: 'Réf. fabricant', icon: ShieldCheck, type: 'text', placeholder: 'Ex: P85020, MN7701-20, BG9061...' },
         { key: 'oem_ref', label: 'Réf. OEM / Constructeur', icon: Lock, type: 'text', placeholder: 'Ex: 1339125, 34116771985...' },
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf (D\'origine / OEM)', 'Neuf (Adaptatif / Compatible)', 'Reconditionné', 'Occasion certifiée'] },
-        { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Renault Clio...' }
+        { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Yamaha TMAX...' },
+        { key: 'dimensions', label: 'Dimensions / mesures', icon: Ruler, type: 'text', placeholder: 'Ex. Ø 280 x 25 mm ou 205/55 R16' },
+        { key: 'mount_position', label: 'Position de montage', icon: MapPin, type: 'select', options: ['Avant', 'Arrière', 'Avant et arrière', 'Milieu'], visibleForPartCategories: ['Freinage', 'Suspension & Amortisseurs', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Roues & Pneus'] },
+        { key: 'mount_side', label: 'Côté de montage', icon: MapPin, type: 'select', options: ['Gauche', 'Droite', 'Gauche et droite', 'Universel'], visibleForPartCategories: ['Suspension & Amortisseurs', 'Éclairage & Phares', 'Carrosserie & Rétro'] }
     ],
 
     'Vente Maison': [
@@ -260,8 +270,9 @@ const SPECIFIC_FIELDS: Record<string, any[]> = {
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf', 'Occasion'] }
     ],
 
-    'Meubles': [
+    'Meubles & Canapés': [
         { key: 'material', label: 'Matière', icon: Layers, type: 'text', placeholder: 'Bois rouge, Métal, Verre...' },
+        { key: 'dimensions', label: 'Dimensions (L × l × H)', icon: Ruler, type: 'text', placeholder: 'Ex. 200 × 90 × 75 cm' },
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf', 'Très bon état', 'Bon état'] }
     ],
     'Électroménager': [
@@ -418,8 +429,25 @@ export default function PublierClient() {
   )
 
   const currentSubCats = SUB_CATEGORIES[parseInt(formData.category_id)] || []
-  const currentSpecFields = SPECIFIC_FIELDS[formData.sub_category] || []
+  const currentSpecFields = useMemo(
+    () => (SPECIFIC_FIELDS[formData.sub_category] || []).filter(
+      field => !field.visibleForPartCategories || field.visibleForPartCategories.includes(specs.part_category)
+    ),
+    [formData.sub_category, specs.part_category]
+  )
   const suggestedCat = useMemo(() => detectCategoryAndSubCategory(formData.title), [formData.title])
+  const updateSpec = (key: string, value: string) => {
+    if (key !== 'part_category') {
+      manuallyEditedSpecs.current.add(key)
+      delete autoFilledSpecs.current[key]
+    }
+
+    setSpecs(prev => ({
+      ...prev,
+      [key]: value,
+      ...(key === 'part_category' ? { mount_position: '', mount_side: '' } : {}),
+    }))
+  }
 
   useEffect(() => {
     const contextKey = JSON.stringify([formData.category_id, formData.sub_category])
@@ -480,7 +508,9 @@ export default function PublierClient() {
 
     if (!title || !category || !subCategory) return null
 
+    const activeFieldKeys = new Set(currentSpecFields.map(field => field.key))
     const detailEntries = Object.entries(specs)
+      .filter(([key]) => activeFieldKeys.has(key))
       .map(([key, value]): [string, string] => [
         SPECIFIC_FIELDS[formData.sub_category]?.find(field => field.key === key)?.label || key,
         value.trim(),
@@ -503,6 +533,7 @@ export default function PublierClient() {
     formData.location_city,
     customSubCat,
     specs,
+    currentSpecFields,
   ])
 
   useEffect(() => {
@@ -653,15 +684,16 @@ export default function PublierClient() {
       setImages(prev => [...prev, ...newImages])
       if (newImages.length > 0) toast.success("Photos ajoutées !")
       
-    } catch (error: any) { 
+    } catch {
         toast.error('Erreur upload global.') 
     } finally { 
         setUploading(false) 
     }
   }
 
-  const handleDragEnd = (event: any) => {
+  const handleDragEnd = (event: DragEndEvent) => {
       const { active, over } = event
+      if (!over) return
       if (active.id !== over.id) {
           setImages((items) => {
               const oldIndex = items.findIndex(i => i.id === active.id)
@@ -739,7 +771,7 @@ export default function PublierClient() {
       specsText += `• Délai de livraison : ${formData.delivery_estimate || '5 à 7 jours'}\n`;
 
       if (Object.keys(specs).length > 0) {
-          currentSpecFields.forEach((field: any) => {
+          currentSpecFields.forEach((field) => {
               if (specs[field.key]) {
                   specsText += `• ${field.label} : ${specs[field.key]}\n`;
               }
@@ -788,7 +820,7 @@ export default function PublierClient() {
           throw productError
       }
       
-    } catch (err: any) { 
+    } catch {
         toast.error("Erreur lors de la publication.") 
     } finally { 
         setLoading(false) 
@@ -928,7 +960,7 @@ export default function PublierClient() {
                     <div className="animate-in slide-in-from-top-2 fade-in pt-4 border-t border-dashed border-gray-200 dark:border-slate-700 mt-2">
                         <p className="text-xs font-black text-brand-700 dark:text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-1"><Sparkles size={12}/> Détails {formData.sub_category}</p>
                         <div className="grid grid-cols-2 gap-3">
-                            {currentSpecFields.map((field: any) => {
+                            {currentSpecFields.map((field) => {
                                 const wrapperClassName = field.key === 'fuel' || field.key === 'storage' ? 'col-span-2' : ''
                                 const icon = <field.icon size={16} className="shrink-0" aria-hidden="true" />
 
@@ -939,11 +971,7 @@ export default function PublierClient() {
                                         label={field.label}
                                         startAdornment={icon}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => {
-                                            manuallyEditedSpecs.current.add(field.key)
-                                            delete autoFilledSpecs.current[field.key]
-                                            setSpecs(prev => ({ ...prev, [field.key]: e.target.value }))
-                                        }}
+                                        onChange={(e) => updateSpec(field.key, e.target.value)}
                                     >
                                         <option value="">Sélectionner...</option>
                                         {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
@@ -957,11 +985,7 @@ export default function PublierClient() {
                                         startAdornment={icon}
                                         placeholder={field.placeholder}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => {
-                                            manuallyEditedSpecs.current.add(field.key)
-                                            delete autoFilledSpecs.current[field.key]
-                                            setSpecs(prev => ({ ...prev, [field.key]: e.target.value }))
-                                        }}
+                                        onChange={(e) => updateSpec(field.key, e.target.value)}
                                     />
                                 )
                             })}

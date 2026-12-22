@@ -118,7 +118,7 @@ export default async function Page({ params }: PageProps) {
           priceCurrency: 'KMF',
           availability: 'https://schema.org/InStock',
           url: `${SITE_URL}/annonce/${id}`,
-          priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          priceValidUntil: new Date(new Date().getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
           itemCondition: 'https://schema.org/NewCondition',
           hasMerchantReturnPolicy: {
             '@type': 'MerchantReturnPolicy',

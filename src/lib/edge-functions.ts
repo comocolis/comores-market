@@ -1,5 +1,5 @@
 
-export async function chatWithAI(message: string, history: any[], systemContext?: string) {
+export async function chatWithAI(message: string, history: unknown[], systemContext?: string) {
   // On passe par la route Next.js et non par l'Edge Function : c'est la source
   // de verite unique pour l'IA, ce qui evite toute divergence de modele entre
   // le front et les fonctions deployees.

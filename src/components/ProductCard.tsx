@@ -59,7 +59,7 @@ export default function ProductCard({ product, isPro = false, isBoosted = false,
 
         if (data) {
           if (!sellerId) sellerId = data.user_id
-          const profilePhone = Array.isArray(data.profiles) ? data.profiles[0]?.phone_number : (data.profiles as any)?.phone_number
+          const profilePhone = Array.isArray(data.profiles) ? data.profiles[0]?.phone_number : (data.profiles as { phone_number?: string | null } | null)?.phone_number
           rawPhone = (data.whatsapp_number || profilePhone || '').trim()
         }
       } catch (err) {

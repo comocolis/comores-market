@@ -15,14 +15,26 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { EmptyStateListings } from '@/components/EmptyState'
 import { UiButton } from '@/components/ui'
-import { getFirstProductImage } from '@/utils/parseImages'
+
+
+interface ManagedProduct {
+  id: string
+  title: string
+  price: number
+  images: string
+  location_city?: string | null
+  sub_category?: string | null
+  boosted_until?: string | null
+  created_at: string
+}
 
 export default function MesAnnoncesClient() {
   const supabase = createClient()
   const router = useRouter()
-  const [products, setProducts] = useState<any[]>([])
+  const [products, setProducts] = useState<ManagedProduct[]>([])
   const [stats, setStats] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
+  const [now] = useState(() => Date.now())
   const [searchTerm, setSearchTerm] = useState('')
 
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean, productId: string | null }>({
@@ -45,7 +57,7 @@ export default function MesAnnoncesClient() {
       const { data: statsData } = await supabase.rpc('get_my_products_stats', { uid: user.id })
       if (statsData) {
         const statsMap: Record<string, number> = {}
-        statsData.forEach((s: any) => { statsMap[s.product_id] = s.view_count })
+        statsData.forEach((s: { product_id: string; view_count: number }) => { statsMap[s.product_id] = s.view_count })
         setStats(statsMap)
       }
       setLoading(false)
@@ -96,8 +108,8 @@ export default function MesAnnoncesClient() {
                   <div className="bg-red-50 dark:bg-red-950/40 w-20 h-20 rounded-4xl flex items-center justify-center mx-auto mb-6 shadow-inner text-red-500">
                       <AlertTriangle size={36} />
                   </div>
-                  <h3 className="font-black text-xl mb-2 tracking-tight dark:text-slate-100">Supprimer l'offre ?</h3>
-                  <p className="text-gray-500 dark:text-slate-400 text-sm mb-8 leading-relaxed">Cette action effacera définitivement l'annonce de la plateforme.</p>
+                  <h3 className="font-black text-xl mb-2 tracking-tight dark:text-slate-100">Supprimer l&apos;offre ?</h3>
+                  <p className="text-gray-500 dark:text-slate-400 text-sm mb-8 leading-relaxed">Cette action effacera définitivement l&apos;annonce de la plateforme.</p>
                   <div className="flex flex-col gap-3">
                       <UiButton variant="danger" onClick={handleDelete} className="w-full uppercase tracking-widest text-xs">Confirmer</UiButton>
                       <UiButton variant="secondary" onClick={() => setDeleteModal({ isOpen: false, productId: null })} className="w-full uppercase tracking-widest text-xs">Annuler</UiButton>
@@ -166,7 +178,7 @@ export default function MesAnnoncesClient() {
         ) : filteredProducts.length === 0 ? (
             <div className="text-center text-gray-500 dark:text-slate-400 pt-16">
                 <Search size={40} className="mx-auto opacity-20 mb-3 text-gray-400" />
-                <p className="text-sm font-bold">Aucune annonce ne correspond à "{searchTerm}"</p>
+                <p className="text-sm font-bold">Aucune annonce ne correspond à &quot;{searchTerm}&quot;</p>
                 <button onClick={() => setSearchTerm('')} className="mt-2 text-xs font-bold text-brand dark:text-emerald-400 underline">Effacer la recherche</button>
             </div>
         ) : (
@@ -174,8 +186,9 @@ export default function MesAnnoncesClient() {
                 let img = null; try { img = JSON.parse(product.images)[0] } catch { img = product.images }
                 const views = stats[product.id] || 0
                 
-                const isBoosted = product.boosted_until && new Date(product.boosted_until) > new Date();
-                const boostHoursLeft = isBoosted ? Math.ceil((new Date(product.boosted_until).getTime() - new Date().getTime()) / (1000 * 3600)) : 0;
+                const boostUntil = product.boosted_until ? new Date(product.boosted_until).getTime() : 0;
+                const isBoosted = boostUntil > now;
+                const boostHoursLeft = isBoosted ? Math.ceil((boostUntil - now) / (1000 * 3600)) : 0;
 
                 return (
                     <motion.div 
@@ -245,7 +258,7 @@ export default function MesAnnoncesClient() {
                               className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-amber-400 to-amber-600 text-white py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-amber-500/20 active:scale-95 transition-all group"
                             >
                               <Zap size={14} fill="currentColor" className="group-hover:scale-110 transition-transform" />
-                              Booster l'annonce (250 FC)
+                              Booster l&apos;annonce (250 FC)
                             </Link>
                           )}
                         </div>

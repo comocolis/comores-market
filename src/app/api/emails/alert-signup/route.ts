@@ -86,8 +86,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
 
-  } catch (err: any) {
-    console.error("Erreur alerte inscription:", err.message);
+  } catch (err) {
+    console.error("Erreur alerte inscription:", err instanceof Error ? err.message : String(err));
     // On retourne quand même un succès pour ne pas bloquer le front-end si l'email admin échoue
     return NextResponse.json({ success: false, error: 'Email non envoyé' }, { status: 500 });
   }

@@ -64,9 +64,10 @@ export async function POST(req: Request) {
     
     return NextResponse.json({ text: description });
 
-  } catch (error: any) {
+  } catch (error) {
+    const modelError = error as { error?: { code?: string }; status?: number } | null
     // If model fails, return error message
-    if (error?.error?.code === 'model_decommissioned' || error?.status === 404) {
+    if (modelError?.error?.code === 'model_decommissioned' || modelError?.status === 404) {
         return NextResponse.json({ 
             text: "Service Vision en maintenance (Modèle en cours de déploiement).", 
             error: "Model unavailable" 

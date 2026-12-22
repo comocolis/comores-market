@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import type { RealtimePostgresInsertPayload } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import { Bell } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,10 +9,10 @@ import { toast } from 'sonner'
 export default function NotificationBell() {
   const supabase = createClient()
   const [unreadCount, setUnreadCount] = useState(0)
-  const [mounted, setMounted] = useState(false)
+
 
   useEffect(() => {
-    setMounted(true)
+
     console.log("🚀 [DEBUG] NotificationBell est monté sur l'écran !")
 
     const channel = supabase
@@ -22,21 +23,21 @@ export default function NotificationBell() {
           table: 'notifications' 
         }, 
         // FIX 1 : Type explicite pour payload
-        (payload: any) => {
+        (payload: RealtimePostgresInsertPayload<Record<string, unknown>>) => {
           console.log("🔥 SIGNAL REÇU EN DIRECT !", payload)
           setUnreadCount(prev => prev + 1)
           toast.success("Signal détecté !")
         }
       )
       // FIX 2 : Type explicite pour status
-      .subscribe((status: any) => {
+      .subscribe((status: string) => {
         console.log("📡 Statut Realtime :", status)
       })
 
     return () => { supabase.removeChannel(channel) }
   }, [supabase])
 
-  if (!mounted) return null
+
 
   return (
     <div className="relative p-2 bg-gray-100 rounded-full">

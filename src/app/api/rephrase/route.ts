@@ -63,7 +63,7 @@ export async function POST(req: Request) {
     const newText = completion.choices[0]?.message?.content || text;
     return NextResponse.json({ text: newText, rephrased: newText });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("ERREUR REPHRASE:", error);
     return NextResponse.json({ error: "Erreur de reformulation" }, { status: 500 });
   }

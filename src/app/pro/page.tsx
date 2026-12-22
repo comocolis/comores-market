@@ -1,11 +1,12 @@
 'use client'
 
+import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import { useEffect, useState } from 'react'
 import { Check, Crown, ShieldCheck, Zap, Smartphone, MessageCircle, ArrowLeft, CreditCard, LayoutGrid, Instagram, Image as ImageIcon, LogIn, Loader2, Lock } from 'lucide-react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { toast } from 'sonner'
+
 import { trackProSubscription, trackAdsConversion, setEnhancedConversionData } from '@/lib/analytics'
 
 export default function ProPage() {
@@ -15,7 +16,7 @@ export default function ProPage() {
   const [paymentMethod, setPaymentMethod] = useState<'mvola' | 'card'>('mvola')
   
   const [loading, setLoading] = useState(true)
-  const [user, setUser] = useState<any>(null)
+  const [user, setUser] = useState<User | null>(null)
 
   useEffect(() => {
     const checkUser = async () => {
@@ -85,7 +86,7 @@ export default function ProPage() {
         <div className="relative z-10 text-center mt-8">
           <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-1.5 rounded-full mb-6 border border-white/10 backdrop-blur-md">
             <Crown size={16} className="text-amber-400 fill-amber-400" />
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-400">Devenez l'Élite</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-400">Devenez l&apos;Élite</span>
           </div>
           <h1 className="text-3xl font-black mb-4 leading-tight">
             Passez au niveau<br />

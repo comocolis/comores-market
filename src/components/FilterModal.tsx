@@ -12,10 +12,10 @@ interface FilterModalProps {
 }
 
 export default function FilterModal({ onClose, priceMin, setPriceMin, priceMax, setPriceMax }: FilterModalProps) {
-  const [isVisible, setIsVisible] = useState(false)
+  const [isVisible, setIsVisible] = useState(true)
 
   useEffect(() => {
-    setIsVisible(true)
+
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = 'unset'
@@ -33,7 +33,7 @@ export default function FilterModal({ onClose, priceMin, setPriceMin, priceMax, 
   }
 
   return (
-    <div className={`fixed inset-0 z-100 flex items-center justify-center p-4 transition-opacity duration-300 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`fixed inset-0 z-100 flex items-center justify-center p-4 transition-opacity duration-300 starting:opacity-0 ${isVisible ? 'opacity-100' : 'opacity-0'}`}>
       
       {/* Fond sombre flouté */}
       <div 
@@ -42,7 +42,7 @@ export default function FilterModal({ onClose, priceMin, setPriceMin, priceMax, 
       />
 
       {/* Contenu de la modale */}
-      <div className={`relative bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl transform transition-all duration-300 scale-95 ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
+      <div className={`relative bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 w-full max-w-sm rounded-3xl p-6 shadow-2xl transform transition-all duration-300 scale-95 starting:scale-95 starting:opacity-0 ${isVisible ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}`}>
         
         {/* En-tête */}
         <div className="flex justify-between items-center mb-6">

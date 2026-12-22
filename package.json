@@ -6,7 +6,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint src tests next.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

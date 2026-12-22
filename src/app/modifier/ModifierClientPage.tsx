@@ -53,6 +53,7 @@ interface FieldConfig {
     type: string
     placeholder?: string
     options?: string[]
+    visibleForPartCategories?: string[]
 }
 
 const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
@@ -84,12 +85,15 @@ const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
         { key: 'hours', label: 'Heures / Km', icon: Clock, type: 'number', placeholder: 'Ex: 5000' }
     ],
     'Pièces Détachées': [
-        { key: 'part_category', label: 'Famille de pièce', icon: Layers, type: 'select', options: ['Freinage', 'Filtration & Vidange', 'Suspension & Amortisseurs', 'Embrayage & Transmission', 'Distribution & Moteur', 'Allumage & Démarrage', 'Électricité & Électronique', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Autre'] },
+        { key: 'part_category', label: 'Famille de pièce', icon: Layers, type: 'select', options: ['Freinage', 'Filtration & Vidange', 'Suspension & Amortisseurs', 'Embrayage & Transmission', 'Distribution & Moteur', 'Allumage & Démarrage', 'Électricité & Électronique', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Roues & Pneus', 'Autre'] },
         { key: 'brand', label: 'Marque pièce', icon: Type, type: 'text', placeholder: 'Brembo, Bosch, Valeo, SKF, LuK...' },
         { key: 'ref_fab', label: 'Réf. fabricant', icon: ShieldCheck, type: 'text', placeholder: 'Ex: P85020, MN7701-20, BG9061...' },
         { key: 'oem_ref', label: 'Réf. OEM / Constructeur', icon: Lock, type: 'text', placeholder: 'Ex: 1339125, 34116771985...' },
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf (D\'origine / OEM)', 'Neuf (Adaptatif / Compatible)', 'Reconditionné', 'Occasion certifiée'] },
-        { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Renault Clio...' }
+        { key: 'compatibility', label: 'Compatibilité véhicules', icon: Wrench, type: 'text', placeholder: 'Ex: Peugeot 208/308, Toyota Yaris, Yamaha TMAX...' },
+        { key: 'dimensions', label: 'Dimensions / mesures', icon: Ruler, type: 'text', placeholder: 'Ex. Ø 280 x 25 mm ou 205/55 R16' },
+        { key: 'mount_position', label: 'Position de montage', icon: MapPin, type: 'select', options: ['Avant', 'Arrière', 'Avant et arrière', 'Milieu'], visibleForPartCategories: ['Freinage', 'Suspension & Amortisseurs', 'Éclairage & Phares', 'Carrosserie & Rétro', 'Échappement', 'Roues & Pneus'] },
+        { key: 'mount_side', label: 'Côté de montage', icon: MapPin, type: 'select', options: ['Gauche', 'Droite', 'Gauche et droite', 'Universel'], visibleForPartCategories: ['Suspension & Amortisseurs', 'Éclairage & Phares', 'Carrosserie & Rétro'] }
     ],
 
     'Vente Maison': [
@@ -176,8 +180,9 @@ const SPECIFIC_FIELDS: Record<string, FieldConfig[]> = {
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf', 'Occasion'] }
     ],
 
-    'Meubles': [
+    'Meubles & Canapés': [
         { key: 'material', label: 'Matière', icon: Layers, type: 'text', placeholder: 'Bois rouge, Métal, Verre...' },
+        { key: 'dimensions', label: 'Dimensions (L × l × H)', icon: Ruler, type: 'text', placeholder: 'Ex. 200 × 90 × 75 cm' },
         { key: 'condition', label: 'État', icon: Sparkles, type: 'select', options: ['Neuf', 'Très bon état', 'Bon état'] }
     ],
     'Électroménager': [
@@ -330,7 +335,19 @@ export default function ModifierPage() {
   )
 
   const currentSubCats = SUB_CATEGORIES[parseInt(formData.category_id)] || []
-  const currentSpecFields = (SPECIFIC_FIELDS && SPECIFIC_FIELDS[formData.sub_category]) || []
+  const currentSpecFields = useMemo(
+    () => ((SPECIFIC_FIELDS && SPECIFIC_FIELDS[formData.sub_category]) || []).filter(
+      field => !field.visibleForPartCategories || field.visibleForPartCategories.includes(specs.part_category)
+    ),
+    [formData.sub_category, specs.part_category]
+  )
+  const updateSpec = (key: string, value: string) => {
+    setSpecs(prev => ({
+      ...prev,
+      [key]: value,
+      ...(key === 'part_category' ? { mount_position: '', mount_side: '' } : {}),
+    }))
+  }
 
   useEffect(() => {
     const loadData = async () => {
@@ -730,7 +747,7 @@ export default function ModifierPage() {
                                         label={field.label}
                                         startAdornment={icon}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => setSpecs({ ...specs, [field.key]: e.target.value })}
+                                        onChange={(e) => updateSpec(field.key, e.target.value)}
                                     >
                                         <option value="">Sélectionner...</option>
                                         {field.options?.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
@@ -744,7 +761,7 @@ export default function ModifierPage() {
                                         startAdornment={icon}
                                         placeholder={field.placeholder}
                                         value={specs[field.key] || ''}
-                                        onChange={(e) => setSpecs({ ...specs, [field.key]: e.target.value })}
+                                        onChange={(e) => updateSpec(field.key, e.target.value)}
                                     />
                                 )
                             })}

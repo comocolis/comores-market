@@ -2,20 +2,10 @@
 
 import { useTheme } from '@/components/ThemeProvider'
 import { Sun, Moon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
   const { theme, toggleTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) {
-    return <div className={`w-10 h-10 rounded-full bg-gray-100 dark:bg-slate-800 animate-pulse ${className}`} />
-  }
-
   const isDark = theme === 'dark'
 
   return (

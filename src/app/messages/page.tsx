@@ -1,5 +1,6 @@
 'use client'
 
+import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, useRef, Suspense, useCallback } from 'react'
@@ -26,6 +27,15 @@ const getOptimizedImage = (url: string | null, width = 200) => {
 };
 
 type Message = { id: string, content: string, sender_id: string, created_at: string, is_read: boolean, pending?: boolean, sender_avatar?: string | null }
+type MessageProfile = { full_name: string | null; avatar_url: string | null; is_pro: boolean | null }
+type MessageRow = Message & {
+  receiver_id: string
+  product_id: string | null
+  sender: MessageProfile | null
+  receiver: MessageProfile | null
+  product: { title: string; images: string | null; whatsapp_number: string | null } | null
+}
+
 type Conversation = { 
     id: string, 
     productId: string | null, 
@@ -63,7 +73,7 @@ function MessagesContent() {
   const searchParams = useSearchParams()
   
   const [loading, setLoading] = useState(true)
-  const [currentUser, setCurrentUser] = useState<any>(null)
+  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null)
   const [isBanned, setIsBanned] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   
@@ -101,7 +111,8 @@ function MessagesContent() {
     if (error || !data) { setLoading(false); return }
     const groups: { [key: string]: Conversation } = {}
     
-    data.forEach((msg: any) => {
+    const rows = data as unknown as MessageRow[];
+    rows.forEach((msg) => {
         const isMe = msg.sender_id === userId
         const otherId = isMe ? msg.receiver_id : msg.sender_id
         const otherProfile = isMe ? msg.receiver : msg.sender
@@ -127,7 +138,7 @@ function MessagesContent() {
                 productPhone: msg.product?.whatsapp_number || null, 
                 counterpartId: otherId, 
                 counterpartName: isSystemMsg ? 'Administration' : (otherProfile?.full_name || 'Utilisateur'), 
-                counterpartAvatar: otherProfile?.avatar_url, 
+                counterpartAvatar: otherProfile?.avatar_url || null,
                 counterpartIsPro: otherProfile?.is_pro || false, 
                 lastMessage: '', 
                 lastDate: '', 
@@ -266,7 +277,7 @@ function MessagesContent() {
           if (!activeConv.isSystem) {
              const { data: imgMsgs } = await supabase.from('messages').select('content').eq('product_id', activeConv.productId).or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${activeConv.counterpartId}),and(sender_id.eq.${activeConv.counterpartId},receiver_id.eq.${currentUser.id})`).filter('content', 'ilike', '%messages_images%');
              if (imgMsgs && imgMsgs.length > 0) {
-                 const paths = imgMsgs.map((m: any) => m.content.split('messages_images/')[1]).filter(Boolean);
+                 const paths = imgMsgs.map((m: { content: string }) => m.content.split('messages_images/')[1]).filter(Boolean);
                  if (paths.length > 0) await supabase.storage.from('messages_images').remove(paths);
              }
              const del1 = supabase.from('messages').delete().match({ product_id: activeConv.productId, sender_id: currentUser.id, receiver_id: activeConv.counterpartId });
@@ -283,6 +294,7 @@ function MessagesContent() {
   }
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!currentUser) return
     if (!e.target.files || e.target.files.length === 0) return
     const file = e.target.files[0]
     if (activeConv?.isSystem) { toast.error("Pas d'images dans le support."); return; }
@@ -434,7 +446,7 @@ function MessagesContent() {
             {showMenu && (
                 <div className="absolute top-full right-6 mt-2 bg-white dark:bg-slate-800 shadow-2xl rounded-4xl border border-gray-100 dark:border-slate-700 w-52 py-3 z-200 animate-in fade-in slide-in-from-top-2">
                     {activeConv?.productId && !activeConv.isSystem && (
-                        <Link href={`/annonce/${activeConv.productId}`} className="flex items-center gap-3 px-5 py-4 text-[10px] text-gray-700 dark:text-slate-200 font-black uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-700 transition"><ExternalLink size={16}/> Voir l'annonce</Link>
+                        <Link href={`/annonce/${activeConv.productId}`} className="flex items-center gap-3 px-5 py-4 text-[10px] text-gray-700 dark:text-slate-200 font-black uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-700 transition"><ExternalLink size={16}/> Voir l&apos;annonce</Link>
                     )}
                     <button onClick={() => { setShowMenu(false); setShowDeleteModal(true) }} className="w-full flex items-center gap-3 px-5 py-4 text-[10px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition text-left font-black uppercase tracking-widest"><Trash2 size={16} /> Supprimer</button>
                 </div>
@@ -445,7 +457,7 @@ function MessagesContent() {
             <div className="flex flex-col justify-end min-h-full gap-4 max-w-2xl mx-auto">
                 {activeConv?.isSystem && (
                     <div className="bg-amber-50 dark:bg-amber-950/40 p-4 rounded-3xl text-center text-xs text-amber-800 dark:text-amber-300 font-medium mb-4 border border-amber-100 dark:border-amber-900/40">
-                        Ceci est un message officiel de l'équipe Comores Market.
+                        Ceci est un message officiel de l&apos;équipe Comores Market.
                     </div>
                 )}
                 <AnimatePresence>

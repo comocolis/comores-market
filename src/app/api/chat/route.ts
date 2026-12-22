@@ -1,3 +1,4 @@
+import type { ChatCompletionMessageParam } from 'groq-sdk/resources/chat/completions'
 import Groq from "groq-sdk";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -13,6 +14,9 @@ const supabase = createClient(
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
+
+type ChatProduct = { title: string; price: number; location_island: string }
+type HistoryMessage = { role?: string; content?: unknown; parts?: { text?: unknown }[] }
 
 export async function POST(req: Request) {
   if (isRateLimited(`chat:${getClientIp(req)}`, 20, 10 * 60 * 1000)) {
@@ -41,8 +45,8 @@ export async function POST(req: Request) {
       .trim();
 
     // --- B. RECHERCHE CIBLÉE ---
-    let productsContext = "";
-    let productsData: any[] = [];
+    const productsContext = "";
+    let productsData: ChatProduct[] = [];
 
     if (keywords.length > 2) {
         const { data: searchResults } = await supabase
@@ -66,7 +70,7 @@ export async function POST(req: Request) {
     }
 
     // --- C. CONTEXTE INVISIBLE ---
-    const formattedProducts = productsData.map((p: any) => {
+    const formattedProducts = productsData.map((p) => {
         return `- ${p.title} (${p.price} KMF) à ${p.location_island}`;
     }).join('\n');
 
@@ -92,10 +96,10 @@ export async function POST(req: Request) {
     `;
 
     // --- E. EXÉCUTION ---
-    const normalizedHistory = safeHistory.map((msg: any) => {
+    const normalizedHistory = safeHistory.map((msg: HistoryMessage): { role: 'user' | 'assistant'; content: string } => {
         let content = "";
         if (typeof msg.content === 'string') content = msg.content;
-        else if (Array.isArray(msg.parts) && msg.parts[0]?.text) content = msg.parts[0].text;
+        else if (Array.isArray(msg.parts) && typeof msg.parts[0]?.text === 'string') content = msg.parts[0].text;
         
         return {
             role: (msg.role === 'user' || msg.role === 'model' || msg.role === 'assistant') 
@@ -105,14 +109,14 @@ export async function POST(req: Request) {
         };
     });
 
-    const fullConversation = [
+    const fullConversation: ChatCompletionMessageParam[] = [
       { role: "system", content: SYSTEM_PROMPT },
       ...normalizedHistory,
       { role: "user", content: message }
     ];
 
     const completion = await groq.chat.completions.create({
-      messages: fullConversation as any,
+      messages: fullConversation,
       model: "openai/gpt-oss-120b",
       temperature: 0.4, // 📉 J'ai baissé légèrement la température (0.5 -> 0.4) pour réduire les risques d'erreurs bizarres.
       max_tokens: 400,
@@ -122,7 +126,7 @@ export async function POST(req: Request) {
     
     return NextResponse.json({ text: responseText });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("API CHAT ERREUR :", error);
     return NextResponse.json({ text: "Erreur serveur." }, { status: 500 });
   }

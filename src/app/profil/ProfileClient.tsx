@@ -89,7 +89,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
   const profileId = propId || searchParams.get('id')
   const isOwner = currentUser?.id === profileId
 
-  const calculateResponseTime = async (userId: string) => {
+  const calculateResponseTime = useCallback(async (userId: string) => {
     try {
       const { data: msgs } = await supabase
         .from('messages')
@@ -99,15 +99,15 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
 
       if (!msgs || msgs.length < 2) return;
       const delays: number[] = [];
-      const convs: { [key: string]: any } = {};
+      const convs: Record<string, { lastReceivedAt: number | null }> = {};
       
-      msgs.forEach((m: any) => {
+      msgs.forEach((m: { product_id: string; sender_id: string; receiver_id: string; created_at: string }) => {
         const otherId = m.sender_id === userId ? m.receiver_id : m.sender_id;
         const key = `${m.product_id}-${otherId}`;
         if (!convs[key]) convs[key] = { lastReceivedAt: null };
         if (m.receiver_id === userId) {
           convs[key].lastReceivedAt = new Date(m.created_at).getTime();
-        } else if (m.sender_id === userId && convs[key].lastReceivedAt) {
+        } else if (m.sender_id === userId && convs[key].lastReceivedAt !== null) {
           delays.push(new Date(m.created_at).getTime() - convs[key].lastReceivedAt);
           convs[key].lastReceivedAt = null;
         }
@@ -120,7 +120,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
         else setResponseTimeLabel("Répond sous 24h à 48h");
       }
     } catch (e) { console.error(e) }
-  }
+  }, [supabase])
 
   const getData = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -142,7 +142,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
         setReviews((rvs as unknown as Review[]) || [])
     }
     setLoading(false)
-  }, [profileId, supabase, initialData])
+  }, [profileId, supabase, initialData, calculateResponseTime])
 
   useEffect(() => {
     getData()
@@ -173,7 +173,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
       setProfile((prev) => (prev ? { ...prev, cover_url: publicUrl } : null))
       
       toast.success("Couverture mise à jour")
-    } catch (err) { toast.error("Erreur d'envoi") } 
+    } catch { toast.error("Erreur d'envoi") }
     finally { setUploadingCover(false) }
   }
 
@@ -471,7 +471,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
                                 </div>
                                 <span className="text-[10px] font-black text-gray-500 dark:text-slate-400 uppercase tracking-widest">{new Date(r.created_at).toLocaleDateString()}</span>
                             </div>
-                            {r.comment && <div className="bg-[#F5F7F9] dark:bg-slate-800/50 p-5 rounded-3xl"><p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">"{r.comment}"</p></div>}
+                            {r.comment && <div className="bg-[#F5F7F9] dark:bg-slate-800/50 p-5 rounded-3xl"><p className="text-gray-600 dark:text-slate-300 text-sm leading-relaxed">&quot;{r.comment}&quot;</p></div>}
                         </div>
                     )})}
                 </motion.div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore, useState } from 'react';
 
 interface QuizQuestion {
   question: string;
@@ -195,45 +195,33 @@ const QUIZ_QUESTIONS: QuizQuestion[] = [
   }
 ];
 
+function subscribeToConnection(listener: () => void) {
+  window.addEventListener('online', listener);
+  window.addEventListener('offline', listener);
+  return () => {
+    window.removeEventListener('online', listener);
+    window.removeEventListener('offline', listener);
+  };
+}
+
+function readSavedScore(key: string) {
+  if (typeof window === 'undefined') return 0;
+  const value = Number.parseInt(window.localStorage.getItem(key) || '0', 10);
+  return Number.isFinite(value) ? value : 0;
+}
+
 export default function OfflineScreen() {
-  const [isOnline, setIsOnline] = useState(true);
+  const isOnline = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [score, setScore] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizCompleted, setQuizCompleted] = useState(false);
-  const [highScore, setHighScore] = useState(0);
+  const [highScore, setHighScore] = useState(() => readSavedScore('comoros_quiz_highscore'));
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
-
-  // Check online status
-  useEffect(() => {
-    const updateOnlineStatus = () => {
-      setIsOnline(navigator.onLine);
-    };
-
-    setIsOnline(navigator.onLine);
-    window.addEventListener('online', updateOnlineStatus);
-    window.addEventListener('offline', updateOnlineStatus);
-
-    // Load high score
-    const savedHighScore = localStorage.getItem('comoros_quiz_highscore');
-    if (savedHighScore) {
-      setHighScore(parseInt(savedHighScore));
-    }
-
-    const savedBestStreak = localStorage.getItem('comoros_quiz_best_streak');
-    if (savedBestStreak) {
-      setBestStreak(parseInt(savedBestStreak));
-    }
-
-    return () => {
-      window.removeEventListener('online', updateOnlineStatus);
-      window.removeEventListener('offline', updateOnlineStatus);
-    };
-  }, []);
+  const [bestStreak, setBestStreak] = useState(() => readSavedScore('comoros_quiz_best_streak'));
 
   const startQuiz = () => {
     setQuizStarted(true);
@@ -384,7 +372,7 @@ export default function OfflineScreen() {
                 Facile (10pts) • Moyen (20pts) • Difficile (30pts)
               </p>
               <p className="text-xs text-blue-300/70 mt-2">
-                Bonus de 10 points pour 3+ bonnes réponses d'affilée ! 🔥
+                Bonus de 10 points pour 3+ bonnes réponses d&apos;affilée ! 🔥
               </p>
             </div>
 
@@ -397,7 +385,7 @@ export default function OfflineScreen() {
 
             {bestStreak > 0 && (
               <p className="text-amber-400 text-sm mt-6">
-                🏅 Meilleure série : {bestStreak} bonne{bestStreak > 1 ? 's' : ''} réponse{bestStreak > 1 ? 's' : ''} d'affilée
+                🏅 Meilleure série : {bestStreak} bonne{bestStreak > 1 ? 's' : ''} réponse{bestStreak > 1 ? 's' : ''} d&apos;affilée
               </p>
             )}
           </div>

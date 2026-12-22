@@ -4,46 +4,39 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Cookie } from 'lucide-react'
 
+function enableAnalytics() {
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('consent', 'update', {
+      'analytics_storage': 'granted',
+      'ad_storage': 'granted'
+    })
+  }
+}
+
 export default function CookieBanner() {
   const [showBanner, setShowBanner] = useState(false)
 
   useEffect(() => {
     const savedConsent = localStorage.getItem('cookie_consent')
-    
     if (savedConsent) {
-      if (savedConsent === 'granted') {
-        enableAnalytics()
-      }
-      return 
+      if (savedConsent === 'granted') enableAnalytics()
+      return
     }
-
-    checkCountryAndDecide()
-  }, [])
-
-  const checkCountryAndDecide = async () => {
-    try {
-      const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(2500) })
-      const data = await res.json()
-      
-      if (data.country_code === 'KM') {
-        acceptCookies() 
-      } else {
-        setShowBanner(true)
-      }
-    } catch (error) {
-      setShowBanner(true)
-    }
-  }
-
-  const enableAnalytics = () => {
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('consent', 'update', {
-        'analytics_storage': 'granted',
-        'ad_storage': 'granted'
+    let cancelled = false
+    fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(2500) })
+      .then(res => res.json())
+      .then(data => {
+        if (cancelled) return
+        if (data.country_code === 'KM') {
+          localStorage.setItem('cookie_consent', 'granted')
+          enableAnalytics()
+        } else {
+          setShowBanner(true)
+        }
       })
-    }
-  }
-
+      .catch(() => { if (!cancelled) setShowBanner(true) })
+    return () => { cancelled = true }
+  }, [])
   const acceptCookies = () => {
     localStorage.setItem('cookie_consent', 'granted')
     enableAnalytics()

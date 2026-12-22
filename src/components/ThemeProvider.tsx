@@ -1,6 +1,6 @@
 'use client'
 
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react'
 
 type Theme = 'light' | 'dark'
 
@@ -11,42 +11,40 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
+const THEME_CHANGE = 'comores-theme-change'
+
+function getTheme(): Theme {
+  const stored = window.localStorage.getItem('theme')
+  if (stored === 'light' || stored === 'dark') return stored
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function subscribeToTheme(listener: () => void) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  window.addEventListener('storage', listener)
+  window.addEventListener(THEME_CHANGE, listener)
+  media.addEventListener('change', listener)
+  return () => {
+    window.removeEventListener('storage', listener)
+    window.removeEventListener(THEME_CHANGE, listener)
+    media.removeEventListener('change', listener)
+  }
+}
+
+function setTheme(theme: Theme) {
+  window.localStorage.setItem('theme', theme)
+  window.dispatchEvent(new Event(THEME_CHANGE))
+}
+
+function toggleTheme() {
+  setTheme(getTheme() === 'dark' ? 'light' : 'dark')
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light')
-  const [mounted, setMounted] = useState(false)
-
+  const theme = useSyncExternalStore(subscribeToTheme, getTheme, () => 'light' as const)
   useEffect(() => {
-    setMounted(true)
-    const stored = localStorage.getItem('theme') as Theme | null
-    if (stored === 'light' || stored === 'dark') {
-      setThemeState(stored)
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setThemeState('dark')
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!mounted) return
-
-    const root = document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
-
-    localStorage.setItem('theme', theme)
-  }, [theme, mounted])
-
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme)
-  }
-
-  const toggleTheme = () => {
-    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'))
-  }
-
+    document.documentElement.classList.toggle('dark', getTheme() === 'dark')
+  }, [theme])
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
@@ -56,8 +54,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext)
-  if (!context) {
-    throw new Error('useTheme doit être utilisé à l\'intérieur d\'un ThemeProvider')
-  }
+  if (!context) throw new Error('useTheme requires ThemeProvider')
   return context
 }

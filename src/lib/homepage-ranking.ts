@@ -95,7 +95,9 @@ export async function getRankedHomepageProducts(filters: HomepageFilters = {}, v
   const recentPoolLimit = Math.max(RECENT_POOL_LIMIT, requiredItems + 40)
   const proPoolLimit = Math.max(PRO_POOL_LIMIT, requiredItems + 20)
 
-  const applyFilters = (query: any) => {
+  const selectFields = 'id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category'
+  const createProductQuery = () => supabase.from('products_with_details').select(selectFields)
+  const applyFilters = (query: ReturnType<typeof createProductQuery>) => {
     if (filters.selectedCategory && Number(filters.selectedCategory) !== 0) {
       query = query.eq('category_id', Number(filters.selectedCategory))
       if (filters.selectedSubCategory && filters.selectedSubCategory !== 'Tout') {
@@ -122,27 +124,17 @@ export async function getRankedHomepageProducts(filters: HomepageFilters = {}, v
     return query
   }
 
-  const selectFields = 'id, title, price, images, location_island, location_city, is_pro, boosted_until, created_at, category_id, sub_category'
 
-  let boostedQuery = applyFilters(
-    supabase
-      .from('products_with_details')
-      .select(selectFields)
-      .gte('boosted_until', new Date().toISOString())
+  const boostedQuery = applyFilters(
+    createProductQuery().gte('boosted_until', new Date().toISOString())
   )
 
-  let proQuery = applyFilters(
-    supabase
-      .from('products_with_details')
-      .select(selectFields)
-      .eq('is_pro', true)
+  const proQuery = applyFilters(
+    createProductQuery().eq('is_pro', true)
   ).order('created_at', { ascending: false }).limit(proPoolLimit)
 
-  let recentQuery = applyFilters(
-    supabase
-      .from('products_with_details')
-      .select(selectFields)
-  ).order('created_at', { ascending: false }).limit(recentPoolLimit)
+  const recentQuery = applyFilters(createProductQuery())
+    .order('created_at', { ascending: false }).limit(recentPoolLimit)
 
   const [boostedRes, proRes, recentRes, snapshotRes] = await Promise.all([
     boostedQuery,

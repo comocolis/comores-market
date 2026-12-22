@@ -10,41 +10,48 @@ import {
 import { toast } from 'sonner'
 import { formatDistanceToNow } from '@/utils/dateUtils'
 
+interface NotificationItem {
+  id: string
+  type: string
+  title: string
+  message: string
+  created_at: string
+  is_read: boolean
+  link?: string | null
+}
+
 export default function NotificationsPage() {
   const supabase = createClient()
   const router = useRouter()
-  const [notifications, setNotifications] = useState<any[]>([])
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [loading, setLoading] = useState(true)
 
-  const loadNotifs = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/auth')
-      return
-    }
-
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(30)
-
-    if (error) {
-      console.error("Erreur chargement:", error)
-      toast.error("Erreur lors de la récupération des alertes")
-    } else {
-      setNotifications(data || [])
-    }
-    
-    setLoading(false)
-  }
-
   useEffect(() => {
-    loadNotifs()
-  }, [])
+    let cancelled = false
+    const loadNotifs = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.push('/auth')
+        return null
+      }
+      const { data, error } = await supabase.from('notifications')
+        .select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30)
+      return { data, error }
+    }
+    loadNotifs().then(result => {
+      if (!result || cancelled) return
+      if (result.error) {
+        console.error("Erreur chargement:", result.error)
+        toast.error("Erreur lors de la récupération des alertes")
+      } else {
+        setNotifications(result.data || [])
+      }
+      setLoading(false)
+    })
+    return () => { cancelled = true }
+  }, [supabase, router])
 
-  const handleClick = async (notif: any) => {
+  const handleClick = async (notif: NotificationItem) => {
     if (notif.is_read && !notif.link) return;
 
     setNotifications(prev => prev.map(n =>

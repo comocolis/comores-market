@@ -29,17 +29,17 @@ export default function CGUPage() {
       <div className="space-y-6 bg-white dark:bg-slate-800/90 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700/60 text-sm text-gray-600 dark:text-slate-300 leading-relaxed">
         <section>
             <h2 className="text-gray-900 dark:text-slate-100 font-bold mb-2">1. Éditeur</h2>
-            <p>L'application Comores Market est une plateforme de mise en relation entre particuliers aux Comores.</p>
+            <p>L&apos;application Comores Market est une plateforme de mise en relation entre particuliers aux Comores.</p>
         </section>
 
         <section>
             <h2 className="text-gray-900 dark:text-slate-100 font-bold mb-2">2. Responsabilité</h2>
-            <p>Comores Market agit en tant qu'hébergeur d'annonces. Nous ne sommes pas responsables des produits vendus, de leur qualité, ou des transactions entre acheteurs et vendeurs. Soyez vigilants lors de vos échanges.</p>
+            <p>Comores Market agit en tant qu&apos;hébergeur d&apos;annonces. Nous ne sommes pas responsables des produits vendus, de leur qualité, ou des transactions entre acheteurs et vendeurs. Soyez vigilants lors de vos échanges.</p>
         </section>
 
         <section>
             <h2 className="text-gray-900 dark:text-slate-100 font-bold mb-2">3. Données Personnelles</h2>
-            <p>Vos données (email, téléphone) sont utilisées uniquement pour le fonctionnement de l'application. Vous disposez d'un droit d'accès, de modification et de suppression de vos données via votre page "Compte".</p>
+            <p>Vos données (email, téléphone) sont utilisées uniquement pour le fonctionnement de l&apos;application. Vous disposez d&apos;un droit d&apos;accès, de modification et de suppression de vos données via votre page &quot;Compte&quot;.</p>
         </section>
 
         <section>

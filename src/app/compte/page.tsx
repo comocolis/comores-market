@@ -1,5 +1,6 @@
 'use client'
 
+import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, ChangeEvent, useCallback } from 'react'
@@ -35,12 +36,19 @@ function ReadField({ label, children }: { label: string; children: React.ReactNo
   )
 }
 
+type AccountProfile = {
+  full_name?: string | null; city?: string | null; island?: string | null;
+  phone_number?: string | null; facebook_url?: string | null; instagram_url?: string | null;
+  description?: string | null; avatar_url?: string | null; email?: string | null;
+  role?: string | null; is_pro?: boolean; subscription_end_date?: string | null
+}
+
 export default function ComptePage() {
   const supabase = createClient()
   const router = useRouter()
   
-  const [user, setUser] = useState<any>(null)
-  const [profile, setProfile] = useState<any>(null)
+  const [user, setUser] = useState<SupabaseUser | null>(null)
+  const [profile, setProfile] = useState<AccountProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   
@@ -119,7 +127,7 @@ export default function ComptePage() {
     } catch (e) {
         console.error("Erreur chargement:", e)
     } finally {
-        loading && setLoading(false)
+        if (loading) setLoading(false)
     }
   }, [router, supabase, loading])
 
@@ -178,6 +186,7 @@ export default function ComptePage() {
   }
 
   const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    if (!user) return
     if (!e.target.files || e.target.files.length === 0) return
     const file = e.target.files[0]
     setAvatarUploading(true)
@@ -198,9 +207,9 @@ export default function ComptePage() {
         
         await supabase.auth.updateUser({ data: { avatar_url: publicUrl } })
         
-        setProfile((prev: any) => ({ ...prev, avatar_url: publicUrl }))
+        setProfile(prev => ({ ...prev, avatar_url: publicUrl }))
         toast.success("Photo mise à jour !")
-    } catch (error: any) {
+    } catch {
         toast.error("Erreur d'envoi de l'image")
     } finally {
         setAvatarUploading(false)
@@ -295,7 +304,7 @@ export default function ComptePage() {
   const isProActive = profile?.is_pro && daysRemaining > 0
   const isGoogleUser = user?.app_metadata?.provider === 'google'
 
-  const getSubscriptionType = (endDate: string) => {
+  const getSubscriptionType = (endDate?: string | null) => {
       if (!endDate) return "Standard"
       const end = new Date(endDate)
       const now = new Date()
@@ -312,7 +321,7 @@ export default function ComptePage() {
           email: profile.email || user?.email || "",
           date: new Date().toISOString(),
           description: subType,
-          customEndDate: profile.subscription_end_date
+          customEndDate: profile.subscription_end_date ?? undefined
       });
   }
 

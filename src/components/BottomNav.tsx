@@ -1,6 +1,7 @@
 'use client'
 
 import { getSupabase, hasSessionCookie } from '@/utils/supabase/lazy'
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import Link from 'next/link'
 import { usePathname, useSearchParams, useRouter } from 'next/navigation'
 import { useEffect, useState, useRef } from 'react'
@@ -84,7 +85,7 @@ export default function BottomNav() {
           table: 'messages',
           filter: `receiver_id=eq.${userId}`
         },
-          (payload: any) => {
+          (payload: RealtimePostgresChangesPayload<{ content: string | null; title: string; message: string }>) => {
               setTimeout(() => refreshCounts(userId), 500)
               if (payload.eventType === 'INSERT' && !pathnameRef.current?.includes('/messages')) {
                   import('sonner').then(({ toast }) => toast.message('Nouveau message !', {
@@ -100,7 +101,7 @@ export default function BottomNav() {
           table: 'notifications',
           filter: `user_id=eq.${userId}`
         },
-          (payload: any) => {
+          (payload: RealtimePostgresChangesPayload<{ content: string | null; title: string; message: string }>) => {
               setTimeout(() => refreshCounts(userId), 500)
               if (payload.eventType === 'INSERT') {
                   import('sonner').then(({ toast }) => toast.info(payload.new.title, {
@@ -118,7 +119,7 @@ export default function BottomNav() {
         cancelled = true
         if (client && channel) client.removeChannel(channel)
     }
-  }, [userId])
+  }, [userId, router])
 
   if (!mounted || isChatOpen || isAuthPage) return null
 

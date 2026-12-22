@@ -2,7 +2,7 @@
 import { createClient } from '@/utils/supabase/client'
 // import { revalidatePath } from 'next/cache' // Not supported client-side
 
-export async function submitContactForm(prevState: any, formData: FormData) {
+export async function submitContactForm(prevState: unknown, formData: FormData) {
   // Client-side Supabase client
   const supabase = createClient()
 
@@ -33,7 +33,7 @@ export async function submitContactForm(prevState: any, formData: FormData) {
     // revalidatePath('/contact')
     return { success: true, message: 'Message envoyé avec succès !' }
     
-  } catch (error) {
+  } catch {
     return { success: false, message: "Erreur serveur." }
   }
 }

@@ -79,7 +79,7 @@ export default function ProPromoBanner() {
                 href="/auth"
                 className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black px-4 py-1.5 rounded-xl text-xs uppercase tracking-wider shadow-md active:scale-95 transition-all"
               >
-                J'en profite <ArrowRight size={12} strokeWidth={3} />
+                J&apos;en profite <ArrowRight size={12} strokeWidth={3} />
               </Link>
             </div>
           </div>
