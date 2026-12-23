@@ -124,7 +124,7 @@ export default function BottomNav() {
   if (!mounted || isChatOpen || isAuthPage) return null
 
   const favoritesHref = userId ? '/favoris' : '/auth'
-  const publishHref = userId ? '/publier' : '/auth'
+  const publishHref = '/publier'
   const messagesHref = userId ? '/messages' : '/auth'
   const accountHref = userId ? '/compte' : '/auth'
   const prefetchAuthTargets = userId ? undefined : false

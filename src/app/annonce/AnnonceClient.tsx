@@ -134,6 +134,7 @@ interface ListingProduct {
   created_at: string
   user_id?: string | null
   whatsapp_number?: string | null
+  category_id?: number | string | null
   sub_category?: string | null
   boosted_until?: string | null
   profiles?: SellerProfile | SellerProfile[] | null
@@ -190,7 +191,7 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     if (initialProduct) return { user, favs, product: initialProduct }
     const { data: productData, error } = await supabase
       .from('products')
-      .select(`id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, sub_category, profiles(full_name, avatar_url, is_pro, subscription_end_date, phone_number)`)
+      .select(`id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, category_id, sub_category, profiles(full_name, avatar_url, is_pro, subscription_end_date, phone_number)`)
       .eq('id', id)
       .single()
     if (error) console.error("Product fetch error:", error)
@@ -403,8 +404,28 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
     : 0;
   const isProActive = seller?.is_pro && daysRemaining > 0;
   const isBoosted = product.boosted_until && new Date(product.boosted_until) > new Date();
-  const deliverySpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('livraison') || spec[0].toLowerCase().includes('délai'))
-  const deliveryEstimate = deliverySpec ? deliverySpec[1] : '5 à 7 jours'
+  const normalizeSpecLabel = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const isDeliveryLabel = (label: string) => /^(delai de livraison|remise \/ livraison)$/.test(normalizeSpecLabel(label))
+  const isRealEstate = String(product.category_id) === '2' || ['Vente Maison', 'Vente Terrain', 'Vente Appartement', 'Location Maison', 'Location Appartement', 'Bureaux & Commerces', 'Location Vacances', 'Terrains Agricoles', 'Colocation'].includes(product.sub_category || '')
+  const priorities: Record<string, string[]> = {
+    '1': ['disponibilite', 'etat'],
+    '2': ['disponibilite'],
+    '3': ['etat', 'remise / livraison', 'delai de livraison'],
+    '4': ['etat', 'remise / livraison', 'delai de livraison'],
+    '5': ['etat', 'remise / livraison', 'delai de livraison'],
+    '6': ['disponibilite', 'etat', 'remise / livraison', 'delai de livraison'],
+    '7': ['disponibilite', 'remise / livraison', 'delai de livraison', 'conservation'],
+    '8': ['disponibilite', 'mode de prestation'],
+    '9': ['disponibilite', 'etat', 'remise / livraison', 'delai de livraison'],
+    '10': ['contrat', 'mode de prestation', 'experience'],
+  }
+  const preferred = priorities[String(product.category_id)] || ['disponibilite', 'remise / livraison', 'delai de livraison', 'etat', 'contrat']
+  const highlightedSpec = preferred
+    .filter(label => !isRealEstate || !isDeliveryLabel(label))
+    .map(label => specsList.find(([key, value]) => normalizeSpecLabel(key) === label && Boolean(value)))
+    .find(Boolean)
+  const HighlightIcon = highlightedSpec && normalizeSpecLabel(highlightedSpec[0]) === 'disponibilite' ? Calendar
+    : highlightedSpec && isDeliveryLabel(highlightedSpec[0]) ? Truck : Sparkles
 
   return (
     <div className="min-h-dvh bg-[#F8FAFC] dark:bg-slate-900 pb-12 font-sans text-gray-900 dark:text-slate-100 overflow-x-hidden flex flex-col relative transition-colors duration-200">
@@ -535,33 +556,21 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
               </Link>
             </div>
 
-            {/* BADGE ESTIMATION DE LIVRAISON */}
-            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 p-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/50 flex items-center gap-4 mb-8 shadow-xs">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
-                <Truck size={22} />
+            {highlightedSpec && (
+              <div className="bg-emerald-50/80 dark:bg-emerald-950/40 p-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/50 flex items-center gap-4 mb-8 shadow-xs">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0"><HighlightIcon size={22} /></div>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">{highlightedSpec[0]}</p>
+                  <p className="text-sm font-extrabold text-emerald-950 dark:text-emerald-200 mt-0.5">{highlightedSpec[1]}</p>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-                  Livraison estimée
-                </p>
-                <p className="text-sm font-extrabold text-emerald-950 dark:text-emerald-200 mt-0.5">
-                  {deliveryEstimate}
-                </p>
-                <p className="text-[10px] text-emerald-800/70 dark:text-emerald-400/70 mt-0.5 font-medium">
-                  Expédition sécurisée vers Moroni.
-                </p>
-              </div>
-            </div>
+            )}
 
             {/* FICHE TECHNIQUE DISTRIAUTO STYLE */}
             {specsList.length > 0 && (() => {
-                const isDeliveryKey = (k: string) => {
-                  const norm = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-                  return norm.includes('livraison') || norm.includes('delai')
-                }
                 const compatibilitySpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('compatib'))
                 const oemSpec = specsList.find((spec: string[]) => spec[0].toLowerCase().includes('oem'))
-                const regularSpecs = specsList.filter((spec: string[]) => !spec[0].toLowerCase().includes('compatib') && !spec[0].toLowerCase().includes('oem') && !isDeliveryKey(spec[0]))
+                const regularSpecs = specsList.filter((spec: string[]) => !spec[0].toLowerCase().includes('compatib') && !spec[0].toLowerCase().includes('oem') && spec !== highlightedSpec && !(isRealEstate && isDeliveryLabel(spec[0])))
 
                 return (
                   <>

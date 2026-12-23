@@ -21,7 +21,7 @@ const getProduct = cache(async (id: string) => {
   const { data, error } = await supabase
     .from('products')
     .select(`
-      id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, sub_category,
+      id, title, price, description, images, location_island, location_city, created_at, user_id, whatsapp_number, category_id, sub_category,
       profiles(full_name, avatar_url, is_pro, subscription_end_date, phone_number)
     `)
     .eq('id', id)
