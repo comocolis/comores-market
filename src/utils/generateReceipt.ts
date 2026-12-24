@@ -99,6 +99,29 @@ export const generatePROReceipt = async (data: ReceiptData) => {
     doc.setFontSize(10)
     doc.setTextColor(75, 90, 100)
     doc.text(data.isTrial ? 'Accès aux avantages Pro pendant un an.' : 'Accès aux avantages Comores Market Pro.', 15, 184)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.setTextColor(...green)
+    doc.text('AVANTAGES INCLUS', 15, 198)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.setTextColor(75, 90, 100)
+    const benefits = [
+      'Badge Vendeur Vérifié (Gold)',
+      'Visibilité boostée en tête de liste',
+      "Galerie jusqu'à 10 photos",
+      'Photos illimitées dans le chat',
+      "Lien WhatsApp direct sur l'annonce",
+      'Liens vers les réseaux sociaux (Facebook et Instagram)',
+      'Statistiques de vues détaillées',
+    ]
+    benefits.forEach((benefit, index) => {
+      const y = 209 + index * 7
+      doc.setFillColor(...green)
+      doc.circle(17, y - 1.2, 0.9, 'F')
+      doc.text(benefit, 22, y)
+    })
+
     doc.setFontSize(9)
     doc.text('Comores Market • Moroni, Comores', 105, 277, { align: 'center' })
 
