@@ -15,7 +15,7 @@ import {
 import { toast } from 'sonner'
 import { UiButton, UiInput, UiSelect, UiTextarea } from '@/components/ui'
 import { motion, AnimatePresence } from 'framer-motion'
-import { generatePROReceipt } from '@/utils/generateReceipt'
+import { generatePROReceipt, isInitialProTrial } from '@/utils/generateReceipt'
 import { containsContactInfo } from '@/utils/contentSafety'
 import ThemeToggle from '@/components/ThemeToggle'
 
@@ -40,7 +40,7 @@ type AccountProfile = {
   full_name?: string | null; city?: string | null; island?: string | null;
   phone_number?: string | null; facebook_url?: string | null; instagram_url?: string | null;
   description?: string | null; avatar_url?: string | null; email?: string | null;
-  role?: string | null; is_pro?: boolean; subscription_end_date?: string | null
+  role?: string | null; is_pro?: boolean; subscription_end_date?: string | null; created_at?: string
 }
 
 export default function ComptePage() {
@@ -321,6 +321,7 @@ export default function ComptePage() {
           email: profile.email || user?.email || "",
           date: new Date().toISOString(),
           description: subType,
+          isTrial: isInitialProTrial(profile.created_at, profile.subscription_end_date),
           customEndDate: profile.subscription_end_date ?? undefined
       });
   }

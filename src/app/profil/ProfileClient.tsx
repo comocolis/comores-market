@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
-import { generatePROReceipt } from '@/utils/generateReceipt'
+import { generatePROReceipt, isInitialProTrial } from '@/utils/generateReceipt'
 import { SkeletonProfileHeader, SkeletonProductGrid } from '@/components/Skeleton'
 import { BLUR_PLACEHOLDERS } from '@/utils/blurPlaceholder'
 
@@ -332,6 +332,7 @@ export default function ProfileClient({ initialData, id: propId }: ProfileClient
                       email: currentUser?.email || 'vendeur@comores-market.com', 
                       date: today,
                       description: subType,
+                      isTrial: isInitialProTrial(profile?.created_at, profile?.subscription_end_date),
                       customEndDate: profile?.subscription_end_date || undefined
                     })
                 }}

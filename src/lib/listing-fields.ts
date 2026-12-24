@@ -240,7 +240,7 @@ const availableFrom = text('available_from', 'Disponible à partir du', 'JJ/MM/A
 const rentalPeriod = select('period', 'Tarif par', ['Nuit', 'Semaine', 'Mois'], Calendar)
 const condition = select('condition', 'État', ['Neuf', 'Comme neuf', 'Bon état', 'À remettre en état'], Sparkles)
 const serviceMode = select('mode', 'Mode de prestation', ['Sur place', 'À domicile', 'En ligne', 'À convenir'])
-const fulfillment = text('delivery_estimate', 'Remise / livraison', 'Retrait sur place, délai ou à convenir', Truck)
+const fulfillment = text('delivery_estimate', 'Délai de livraison', 'Ex. 5 à 7 jours ou retrait sur place', Truck)
 
 const overrides: Record<string, SpecField[]> = {
   'Vente Maison': [number('surface', 'Surface (m²)', '120'), number('rooms', 'Pièces', '4'), select('titre', 'Titre de propriété', ['Titré/Borné', 'Papier Comorien', 'En cours', 'Non titré'])],
@@ -302,7 +302,10 @@ export function getListingFields(categoryId: string, subCategory: string, values
   }
   const base = [...(fields[subCategory] || [])]
   if (categoryId === '2') base.push(availability, availableFrom)
-  else if (categoryId === '1') base.push(availability, availableFrom)
+  else if (categoryId === '1') {
+    if (subCategory === 'Pièces Détachées') base.push(fulfillment)
+    else base.push(availability, availableFrom)
+  }
   else if (categoryId === '9' && ['Coiffure & Cheveux', 'Onglerie', 'Soins Visage & Corps'].includes(subCategory)) base.push(availability, availableFrom)
   else if (categoryId === '6' && subCategory === 'Voyages & Billets') base.push(availability, availableFrom)
   else if (categoryId === '8') base.push(availability, availableFrom)

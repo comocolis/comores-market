@@ -407,19 +407,20 @@ export default function AnnonceClient({ productId, initialProduct = null }: Anno
   const normalizeSpecLabel = (label: string) => label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
   const isDeliveryLabel = (label: string) => /^(delai de livraison|remise \/ livraison)$/.test(normalizeSpecLabel(label))
   const isRealEstate = String(product.category_id) === '2' || ['Vente Maison', 'Vente Terrain', 'Vente Appartement', 'Location Maison', 'Location Appartement', 'Bureaux & Commerces', 'Location Vacances', 'Terrains Agricoles', 'Colocation'].includes(product.sub_category || '')
+  const deliveryPriority = ['delai de livraison', 'remise / livraison']
   const priorities: Record<string, string[]> = {
-    '1': ['disponibilite', 'etat'],
+    '1': product.sub_category === 'Pièces Détachées' ? [...deliveryPriority, 'disponibilite', 'etat'] : ['disponibilite', 'etat', ...deliveryPriority],
     '2': ['disponibilite'],
-    '3': ['etat', 'remise / livraison', 'delai de livraison'],
-    '4': ['etat', 'remise / livraison', 'delai de livraison'],
-    '5': ['etat', 'remise / livraison', 'delai de livraison'],
-    '6': ['disponibilite', 'etat', 'remise / livraison', 'delai de livraison'],
-    '7': ['disponibilite', 'remise / livraison', 'delai de livraison', 'conservation'],
+    '3': [...deliveryPriority, 'etat', 'disponibilite'],
+    '4': [...deliveryPriority, 'etat', 'disponibilite'],
+    '5': [...deliveryPriority, 'etat', 'disponibilite'],
+    '6': product.sub_category === 'Voyages & Billets' ? ['disponibilite', ...deliveryPriority] : [...deliveryPriority, 'etat', 'disponibilite'],
+    '7': [...deliveryPriority, 'disponibilite', 'conservation'],
     '8': ['disponibilite', 'mode de prestation'],
-    '9': ['disponibilite', 'etat', 'remise / livraison', 'delai de livraison'],
+    '9': ['Coiffure & Cheveux', 'Onglerie', 'Soins Visage & Corps'].includes(product.sub_category || '') ? ['disponibilite', 'mode de prestation'] : [...deliveryPriority, 'disponibilite', 'etat'],
     '10': ['contrat', 'mode de prestation', 'experience'],
   }
-  const preferred = priorities[String(product.category_id)] || ['disponibilite', 'remise / livraison', 'delai de livraison', 'etat', 'contrat']
+  const preferred = priorities[String(product.category_id)] || ['disponibilite', ...deliveryPriority, 'etat', 'contrat']
   const highlightedSpec = preferred
     .filter(label => !isRealEstate || !isDeliveryLabel(label))
     .map(label => specsList.find(([key, value]) => normalizeSpecLabel(key) === label && Boolean(value)))

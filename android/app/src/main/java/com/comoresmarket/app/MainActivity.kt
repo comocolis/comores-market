@@ -47,6 +47,21 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraUri: Uri? = null
 
+    private var pendingReceipt: ByteArray? = null
+    private val receiptLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes = pendingReceipt
+        pendingReceipt = null
+        if (uri != null && bytes != null) {
+            try {
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: throw IllegalStateException()
+                Toast.makeText(this, "Facture enregistrée", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Enregistrement impossible", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private val fileChooserLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
             val data = result.data
@@ -65,6 +80,22 @@ class MainActivity : AppCompatActivity() {
         }
         filePathCallback = null
         pendingCameraUri = null
+    }
+
+    fun saveReceiptPdf(fileName: String, data: String) {
+        runOnUiThread {
+            if (pendingReceipt != null) return@runOnUiThread
+            try {
+                val bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT)
+                if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) throw IllegalArgumentException()
+                pendingReceipt = bytes
+                val name = fileName.replace(Regex("[^a-zA-Z0-9_.-]"), "_").take(100)
+                receiptLauncher.launch(name.ifBlank { "Facture.pdf" })
+            } catch (_: Exception) {
+                pendingReceipt = null
+                Toast.makeText(this, "Impossible de préparer la facture", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun createCameraIntent(): Intent? {
@@ -400,6 +431,12 @@ class MainActivity : AppCompatActivity() {
 }
 
 class MedianBridge(private val context: MainActivity) {
+    @JavascriptInterface
+    @Suppress("unused")
+    fun savePdf(fileName: String, data: String) {
+        context.saveReceiptPdf(fileName, data)
+    }
+
     @JavascriptInterface
     @Suppress("unused")
     fun showToast(message: String) {

@@ -162,7 +162,7 @@ export default function ModifierPage() {
               const [label, val] = cleanLine.split(' : ');
               if (label && val) {
                 const currentFields = getListingFields(categoryId.toString(), subCategoryToSet);
-                const fieldMatch = currentFields.find(f => f.label.toLowerCase() === label.trim().toLowerCase() || (f.key === 'delivery_estimate' && label.trim() === 'Délai de livraison'));
+                const fieldMatch = currentFields.find(f => f.label.toLowerCase() === label.trim().toLowerCase() || (f.key === 'delivery_estimate' && ['Délai de livraison', 'Remise / livraison'].includes(label.trim())));
                 if (fieldMatch) {
                   loadedSpecs[fieldMatch.key] = val.trim();
                 } else {

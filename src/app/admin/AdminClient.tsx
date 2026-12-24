@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import Image from 'next/image'
 import Link from 'next/link'
 import { UiInput } from '@/components/ui'
-import { generatePROReceipt } from '@/utils/generateReceipt'
+import { generatePROReceipt, isInitialProTrial } from '@/utils/generateReceipt'
 
 type SortableProduct = { boosted_until?: string | null; is_pro?: boolean; created_at: string }
 
@@ -33,7 +33,7 @@ const sortProducts = <T extends SortableProduct>(items: T[]) => {
   })
 }
 
-type DashboardUser = { id: string; full_name: string; email: string; avatar_url: string | null; subscription_end_date: string; is_pro: boolean; is_banned: boolean; role: string }
+type DashboardUser = { created_at?: string; id: string; full_name: string; email: string; avatar_url: string | null; subscription_end_date: string; is_pro: boolean; is_banned: boolean; role: string }
 type DashboardProduct = SortableProduct & { id: string; title: string; price: number; images: string; location_island: string; quality_score: number; profiles?: { full_name: string; email: string } | null }
 type DashboardReport = { id: string; status: string; created_at: string; reason: string; product_id: string; product?: { title: string } | null; reporter?: { full_name: string } | null }
 type DashboardReview = { id: string; rating: number; comment: string; created_at: string; reviewer?: { full_name: string; avatar_url: string | null } | null; target?: { full_name: string } | null }
@@ -415,7 +415,7 @@ function AdminContent() {
                                     </div>
                                 </div>
                                 <div className="flex gap-2 shrink-0">
-                                    {isProActive && (<button onClick={() => generatePROReceipt({ full_name: u.full_name, email: u.email, date: new Date().toISOString(), description: subType })} aria-label="Générer facture" className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl border border-emerald-100 dark:border-emerald-900/50 transition shadow-sm"><FileText size={18} /></button>)}
+                                    {isProActive && (<button onClick={() => generatePROReceipt({ full_name: u.full_name, email: u.email, date: new Date().toISOString(), description: subType, customEndDate: u.subscription_end_date, isTrial: isInitialProTrial(u.created_at, u.subscription_end_date) })} aria-label="Générer facture" className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl border border-emerald-100 dark:border-emerald-900/50 transition shadow-sm"><FileText size={18} /></button>)}
                                     {currentUserRole === 'super_admin' && u.id !== currentUserId && (<button onClick={() => toggleAdminRole(u.id, u.role)} aria-label="Gérer droits admin" className={`p-2.5 rounded-xl border transition shadow-sm ${u.role === 'admin' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border-blue-200' : 'bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-400 border-gray-200'}`}><ShieldAlert size={18} /></button>)}
                                     {currentUserRole === 'super_admin' && u.id !== currentUserId && (<button onClick={() => askConfirm("Supprimer DÉFINITIVEMENT ?", "Irréversible.", () => deleteUserAccount(u.id))} aria-label="Supprimer utilisateur" className="p-2.5 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl border border-red-100 dark:border-red-900/50 transition hover:bg-red-100"><Trash2 size={18} /></button>)}
                                 </div>
