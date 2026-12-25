@@ -108,6 +108,19 @@ export default async function Page({ params }: PageProps) {
     '9': ['Parfums', 'Maquillage', 'Matériel Pro Beauté', 'Hygiène & Bien-être'],
   }
   const isGoods = product && goods[String(product.category_id)]?.includes(product.sub_category || '')
+  // Les caractéristiques sont enregistrées dans la description de l’annonce.
+  const productSpecs = new Map<string, string>()
+  const specText = product?.description?.split(DESCRIPTION_SEPARATOR)[1] || ''
+  for (const line of specText.split('\n')) {
+    const match = line.match(/^\s*•\s*([^:]+)\s*:\s*(.+?)\s*$/)
+    if (match) {
+      const label = match[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      productSpecs.set(label, match[2].trim())
+    }
+  }
+  const brand = productSpecs.get('marque') || productSpecs.get('marque piece')
+  const availability = productSpecs.get('disponibilite')?.toLowerCase() === 'disponible immédiatement'
+    ? 'https://schema.org/InStock' : undefined
   const jsonLd = product && isGoods && Number.isFinite(Number(product.price)) && product.price != null && Number(product.price) >= 0
     ? {
         '@context': 'https://schema.org',
@@ -117,10 +130,12 @@ export default async function Page({ params }: PageProps) {
         image: getFirstImage(product.images) || undefined,
         url: `${SITE_URL}/annonce/${id}`,
         sku: product.id,
+        ...(brand ? { brand: { '@type': 'Brand', name: safeText(brand, 150) } } : {}),
         offers: {
           '@type': 'Offer',
           price: Number(product.price),
           priceCurrency: 'KMF',
+          ...(availability ? { availability } : {}),
           url: `${SITE_URL}/annonce/${id}`,
         },
       }

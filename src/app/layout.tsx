@@ -99,7 +99,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body className={`${inter.className} ${displayFont.variable} font-sans min-h-dvh bg-gray-700 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased overflow-y-auto notranslate transition-colors duration-200`}>
+      <body className={`${inter.className} ${displayFont.variable} font-sans min-h-dvh text-gray-900 dark:text-gray-100 antialiased overflow-y-auto notranslate transition-colors duration-200`}>
         <ThemeProvider>
           <InstallBanner />
 

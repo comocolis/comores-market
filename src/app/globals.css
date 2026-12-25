@@ -75,8 +75,14 @@
 }
 
 :root {
-  background-color: #374151;
-  color-scheme: light dark;
+  --page-backdrop: #374151;
+  background-color: var(--page-backdrop);
+  color-scheme: light;
+}
+
+:root.dark {
+  --page-backdrop: #030712;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -87,8 +93,8 @@
 }
 
 html, body {
-  height: 100%;
-  background-color: #374151;
+  min-height: 100%;
+  background-color: var(--page-backdrop);
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: auto;
@@ -96,8 +102,7 @@ html, body {
   text-size-adjust: 100%;
 }
 
-.dark html, .dark body {
-  background-color: #030712;
+.dark body {
   color: #f8fafc;
 }
 
