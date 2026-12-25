@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const formattedPrice = new Intl.NumberFormat('fr-KM').format(product.price)
   const formattedEuro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(priceInEuro)
   const pageTitle = `${product.title} - ${formattedPrice} KMF (${formattedEuro})`
-  const description = mainDescription.slice(0, 150) || `Découvrez l'annonce ${product.title} sur Comores Market.`
+  const description = Array.from(mainDescription).slice(0, 150).join('') || `Découvrez l'annonce ${product.title} sur Comores Market.`
   const imageUrl = getFirstImage(product.images) || `${SITE_URL}/og-image.png`
 
   return {
@@ -92,69 +92,36 @@ export default async function Page({ params }: PageProps) {
   // Annonce absente ou identifiant invalide : vrai statut HTTP 404 (utile au referencement).
   if (product === null) notFound()
 
-  // Donnees structurees schema.org pour les resultats enrichis Google Merchant Listings.
-  const jsonLd = product
+  // Limite la longueur sans couper une paire Unicode (par exemple un emoji).
+  const safeText = (value: string, limit: number) => Array.from(value)
+    .map(char => char.length === 1 && char.charCodeAt(0) >= 0xD800 && char.charCodeAt(0) <= 0xDFFF ? '\uFFFD' : char)
+    .slice(0, limit).join('')
+
+  // Seules les sous-catégories de biens identifiées utilisent Product.
+  const goods: Record<string, string[]> = {
+    '1': ['Voitures', 'Motos & Scooters', 'Pièces Détachées', 'Camions & Poids Lourds', 'Bateaux & Nautisme', 'Engins BTP & Utilitaire', 'Vélos & Trottinettes'],
+    '3': ['Vêtements Homme', 'Vêtements Femme', 'Enfant & Bébé', 'Chaussures', 'Montres & Bijoux', 'Sacs & Accessoires', 'Mariage & Tradition', 'Lingerie', 'Sportswear'],
+    '4': ['Téléphones', 'Batteries & Pièces', 'Tablettes', 'Ordinateurs', 'TV & Home Cinéma', 'Audio & Son', 'Appareils Photo', 'Accessoires Info', 'Consoles & Jeux', 'Objets Connectés'],
+    '5': ['Meubles & Canapés', 'Électroménager', 'Décoration', 'Bricolage & Outils', 'Jardin & Plantes', 'Linge de maison', 'Arts de la table'],
+    '6': ['Sports & Fitness', 'Instruments de musique', 'Livres & Papeterie', 'Jeux & Jouets', 'Collections & Art'],
+    '7': ['Fruits & Légumes', 'Plats cuisinés', 'Épicerie', 'Boissons', 'Produits frais', 'Épices & Vanille', 'Miel & Confitures', 'Pâtisserie'],
+    '9': ['Parfums', 'Maquillage', 'Matériel Pro Beauté', 'Hygiène & Bien-être'],
+  }
+  const isGoods = product && goods[String(product.category_id)]?.includes(product.sub_category || '')
+  const jsonLd = product && isGoods && Number.isFinite(Number(product.price)) && product.price != null && Number(product.price) >= 0
     ? {
         '@context': 'https://schema.org',
         '@type': 'Product',
-        name: product.title,
-        description: (
-          product.description?.split(DESCRIPTION_SEPARATOR)[0]?.trim() ||
-          `Achetez ${product.title} sur Comores Market. Retrouvez les meilleures offres de téléphonie, véhicules, mode et multimédia aux Comores.`
-        ).slice(0, 500),
+        name: safeText(product.title || '', 300),
+        description: safeText(product.description?.split(DESCRIPTION_SEPARATOR)[0]?.trim() || product.title || '', 500),
         image: getFirstImage(product.images) || undefined,
         url: `${SITE_URL}/annonce/${id}`,
         sku: product.id,
-        gtin: product.id.replace(/-/g, '').slice(0, 14),
-        brand: {
-          '@type': 'Brand',
-          name: typeof product.profiles === 'object' && product.profiles && 'full_name' in product.profiles && product.profiles.full_name
-            ? String(product.profiles.full_name)
-            : 'Comores Market',
-        },
         offers: {
           '@type': 'Offer',
-          price: product.price,
+          price: Number(product.price),
           priceCurrency: 'KMF',
-          availability: 'https://schema.org/InStock',
           url: `${SITE_URL}/annonce/${id}`,
-          priceValidUntil: new Date(new Date().getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          itemCondition: 'https://schema.org/NewCondition',
-          hasMerchantReturnPolicy: {
-            '@type': 'MerchantReturnPolicy',
-            applicableCountry: 'KM',
-            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-            merchantReturnDays: 14,
-            returnMethod: 'https://schema.org/ReturnInStore',
-            returnFees: 'https://schema.org/FreeReturn',
-          },
-          shippingDetails: {
-            '@type': 'OfferShippingDetails',
-            shippingRate: {
-              '@type': 'MonetaryAmount',
-              value: '0',
-              currency: 'KMF',
-            },
-            shippingDestination: {
-              '@type': 'DefinedRegion',
-              addressCountry: 'KM',
-            },
-            deliveryTime: {
-              '@type': 'ShippingDeliveryTime',
-              handlingTime: {
-                '@type': 'QuantitativeValue',
-                minValue: 1,
-                maxValue: 2,
-                unitCode: 'DAY',
-              },
-              transitTime: {
-                '@type': 'QuantitativeValue',
-                minValue: 2,
-                maxValue: 7,
-                unitCode: 'DAY',
-              },
-            },
-          },
         },
       }
     : null
