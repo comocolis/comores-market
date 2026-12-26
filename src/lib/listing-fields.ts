@@ -240,7 +240,7 @@ const availableFrom = text('available_from', 'Disponible à partir du', 'JJ/MM/A
 const rentalPeriod = select('period', 'Tarif par', ['Nuit', 'Semaine', 'Mois'], Calendar)
 const condition = select('condition', 'État', ['Neuf', 'Comme neuf', 'Bon état', 'À remettre en état'], Sparkles)
 const serviceMode = select('mode', 'Mode de prestation', ['Sur place', 'À domicile', 'En ligne', 'À convenir'])
-const fulfillment = text('delivery_estimate', 'Délai de livraison', 'Ex. 5 à 7 jours ou retrait sur place', Truck)
+const fulfillment = select('delivery_estimate', 'Délai de livraison', ['3 à 5 jours', '5 à 7 jours', '10 à 15 jours', '45 à 50 jours', 'Retrait sur place'], Truck)
 
 const overrides: Record<string, SpecField[]> = {
   'Vente Maison': [number('surface', 'Surface (m²)', '120'), number('rooms', 'Pièces', '4'), select('titre', 'Titre de propriété', ['Titré/Borné', 'Papier Comorien', 'En cours', 'Non titré'])],

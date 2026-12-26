@@ -750,7 +750,7 @@ export default function PublierClient() {
                                         onChange={(e) => updateSpec(field.key, e.target.value)}
                                     >
                                         <option value="">Sélectionner...</option>
-                                        {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
+                                        {Array.from(new Set([...field.options, ...(field.key === 'delivery_estimate' && specs[field.key] ? [specs[field.key]] : [])])).map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
                                     </UiSelect>
                                 ) : (
                                     <UiInput
